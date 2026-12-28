@@ -48,17 +48,16 @@ $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'jembar.test';
   </aside>
   <div>
 <header class="topbar">
-  <button type="button" class="btn mobile-menu-btn" onclick="toggleJembarSidebar()" title="Tampilkan/Sembunyikan Sidebar">☰ Menu</button>
   <div class="topbar-meta">
-    <div class="breadcrumb">JEMBAR<?= $breadcrumbText !== '' ? ' / ' . e($breadcrumbText) : '' ?></div>
-    <span class="host-indicator"><span class="host-dot"></span><?= e($host) ?></span>
+    <button type="button" class="btn mobile-menu-btn" onclick="toggleJembarSidebar()" title="Tampilkan/Sembunyikan Sidebar">☰ Menu</button>
+    <strong class="topbar-title"><?= e($title) ?></strong>
   </div>
   <div class="topbar-actions">
-    <strong><?= e($title) ?></strong>
+    <span class="host-indicator"><span class="host-dot"></span><?= e($host) ?></span>
     <div class="user"><?= e($user) ?> <span class="badge badge-<?= e($role) ?>"><?= e($role) ?></span></div>
     <form action="/logout" method="post">
       <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>">
-      <button type="submit" class="btn btn-primary">Logout</button>
+      <button type="submit" class="btn btn-primary" style="padding:6px 12px;font-size:.82rem;">Logout</button>
     </form>
   </div>
 </header>

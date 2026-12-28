@@ -70,7 +70,7 @@ function renderDriveSubTree(array $nodes, string $folderId, string $currentPath)
         $href = $nType === 'dir'
             ? ('/folder/' . e($folderId) . '?path=' . e(rawurlencode($nPath)))
             : ('/download?folder_id=' . e($folderId) . '&path=' . e(rawurlencode($nPath)));
-        echo '<li><div class="win-tree-row">';
+        echo '<li class="' . ($nType === 'file' ? 'tree-file-node' : 'tree-dir-node') . '" data-tree-key="' . e($folderId . ':' . $nPath) . '"><div class="win-tree-row">';
         if ($hasChildren) {
             echo '<button type="button" class="tree-toggle" onclick="toggleWinTree(this)" aria-label="Toggle">-</button>';
         } else {
@@ -94,7 +94,7 @@ function renderDriveRootTree(array $folders, string $activeId, string $currentPa
         $hasChildren = ($isRootOpen && !empty($folderTree));
         $icon = $isRootOpen ? '📂' : '📁';
         $cls = 'tree-item' . ($isHighlight ? ' active' : '');
-        echo '<li><div class="win-tree-row">';
+        echo '<li class="tree-dir-node" data-tree-key="' . e($id . ':') . '"><div class="win-tree-row">';
         if ($hasChildren) {
             echo '<button type="button" class="tree-toggle" onclick="toggleWinTree(this)" aria-label="Toggle">-</button>';
         } else {
@@ -217,7 +217,14 @@ ob_start();
   ?>
   <div class="drive-split">
     <aside class="drive-tree" aria-label="Pohon Folder Tim">
-      <ul class="win-tree">
+      <div class="drive-tree-head">
+        <strong>Struktur Folder</strong>
+        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;white-space:nowrap;">
+          <input type="checkbox" id="toggleTreeFiles" onchange="toggleShowTreeFiles(this.checked)">
+          <span>File</span>
+        </label>
+      </div>
+      <ul id="jembarWinTree" class="win-tree hide-tree-files">
         <?php renderDriveRootTree($folders, $current_folder_id, $current_path, $folder_tree); ?>
       </ul>
     </aside>
@@ -239,8 +246,13 @@ ob_start();
         </div>
         <input type="search" id="driveSearch" placeholder="Cari berkas/folder...">
         <?php if ($can_write): ?>
-          <button type="button" class="btn-outline" onclick="document.getElementById('mkdirModal').style.display='flex'">+ Folder Baru</button>
-          <button type="button" class="btn-outline" onclick="document.getElementById('uploadModal').style.display='flex'">Upload Berkas</button>
+          <div class="new-menu-wrap">
+            <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:.85rem;white-space:nowrap;" onclick="toggleNewDriveMenu(event)">+ Baru ▾</button>
+            <div id="newDriveMenu" class="new-menu-dropdown">
+              <button type="button" onclick="closeNewDriveMenu();document.getElementById('mkdirModal').style.display='flex'">📁 Folder Baru</button>
+              <button type="button" onclick="closeNewDriveMenu();document.getElementById('uploadModal').style.display='flex'">📤 Upload Berkas</button>
+            </div>
+          </div>
         <?php endif; ?>
       </div>
 
@@ -351,12 +363,53 @@ ob_start();
 <?php endif; ?>
 
 <script>
+function getTreeCollapsedMap() {
+  try { return JSON.parse(localStorage.getItem('jembar_tree_collapsed') || '{}') || {}; }
+  catch (e) { return {}; }
+}
 function toggleWinTree(btn) {
   var li = btn.closest('li');
   if (!li) return;
   li.classList.toggle('collapsed');
-  btn.textContent = li.classList.contains('collapsed') ? '+' : '-';
+  var isCol = li.classList.contains('collapsed');
+  btn.textContent = isCol ? '+' : '-';
+  var key = li.getAttribute('data-tree-key');
+  if (key) {
+    var map = getTreeCollapsedMap();
+    if (isCol) { map[key] = 1; } else { delete map[key]; }
+    localStorage.setItem('jembar_tree_collapsed', JSON.stringify(map));
+  }
 }
+function toggleShowTreeFiles(show) {
+  var tree = document.getElementById('jembarWinTree');
+  if (!tree) return;
+  if (show) { tree.classList.remove('hide-tree-files'); } else { tree.classList.add('hide-tree-files'); }
+  localStorage.setItem('jembar_tree_show_files', show ? '1' : '0');
+}
+function toggleNewDriveMenu(ev) {
+  ev.stopPropagation();
+  var menu = document.getElementById('newDriveMenu');
+  if (menu) menu.classList.toggle('open');
+}
+function closeNewDriveMenu() {
+  var menu = document.getElementById('newDriveMenu');
+  if (menu) menu.classList.remove('open');
+}
+document.addEventListener('click', function () { closeNewDriveMenu(); });
+(function () {
+  var showFiles = localStorage.getItem('jembar_tree_show_files') === '1';
+  var cb = document.getElementById('toggleTreeFiles');
+  if (cb) { cb.checked = showFiles; toggleShowTreeFiles(showFiles); }
+  var map = getTreeCollapsedMap();
+  document.querySelectorAll('#jembarWinTree li[data-tree-key]').forEach(function (li) {
+    var key = li.getAttribute('data-tree-key');
+    if (key && map[key]) {
+      li.classList.add('collapsed');
+      var btn = li.querySelector(':scope > .win-tree-row > .tree-toggle');
+      if (btn) btn.textContent = '+';
+    }
+  });
+})();
 document.querySelectorAll('.modal-backdrop').forEach(function (bg) {
   bg.addEventListener('click', function (ev) {
     if (ev.target === bg) { bg.style.display = 'none'; }
