@@ -112,43 +112,45 @@ ob_start();
                 data-role="<?= e($uRole) ?>"
                 data-status="<?= e((string)$uActive) ?>">
               <td style="font-weight:600;white-space:nowrap;"><?= e((string)($u['username'] ?? '')) ?></td>
-              <td><span class="avatar-initials" style="margin-right:8px;vertical-align:middle;"><?= e($initials) ?></span><span><?= e((string)($u['full_name'] ?? '')) ?></span></td>
+              <td><div style="display:flex;align-items:center;gap:8px;"><span class="avatar-initials"><?= e($initials) ?></span><span><?= e((string)($u['full_name'] ?? '')) ?></span></div></td>
               <td style="white-space:nowrap;"><span class="badge badge-<?= e($uRole) ?>"><?= e($uRole) ?></span></td>
               <td style="white-space:nowrap;"><span class="status-dot <?= $uActive === 1 ? 'active' : 'inactive' ?>" style="margin-right:6px;"></span><span class="badge <?= $uActive === 1 ? 'badge-active' : 'badge-inactive' ?>"><?= $uActive === 1 ? 'Aktif' : 'Nonaktif' ?></span></td>
               <td style="font-size:.82rem;color:var(--muted);white-space:nowrap;"><?= e(!empty($u['last_login_at']) ? date('d M Y H:i', strtotime((string)$u['last_login_at'])) : '-') ?></td>
               <td style="font-size:.82rem;color:var(--muted);white-space:nowrap;"><?= e(!empty($u['created_at']) ? date('d M Y H:i', strtotime((string)$u['created_at'])) : '-') ?></td>
-            <td style="white-space:nowrap;">
+            <td>
               <?php $isSelf = (int)($u['id'] ?? 0) === (int)($_SESSION['user_id'] ?? 0); ?>
+              <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
               <?php if ($canManage): ?>
-                <button type="button" class="btn" style="background:#f1f5f9;color:#0f172a;border:1px solid var(--border);padding:4px 10px;font-size:.8rem;white-space:nowrap;margin-right:6px;"
+                <button type="button" class="btn" style="background:#f1f5f9;color:#0f172a;border:1px solid var(--border);padding:4px 8px;font-size:.78rem;white-space:nowrap;"
                   data-id="<?= (int)($u['id'] ?? 0) ?>"
                   data-username="<?= e((string)($u['username'] ?? '')) ?>"
                   data-fullname="<?= e((string)($u['full_name'] ?? '')) ?>"
                   data-role="<?= e($uRole) ?>"
                   data-active="<?= $uActive ?>"
                   onclick="openEditModal(this)">Edit</button>
-                <button type="button" class="btn" style="background:#fdeff0;color:#991b1b;border:1px solid #fecaca;padding:4px 10px;font-size:.8rem;white-space:nowrap;margin-right:6px;"
+                <button type="button" class="btn" style="background:#fdeff0;color:#991b1b;border:1px solid #fecaca;padding:4px 8px;font-size:.78rem;white-space:nowrap;"
                   data-id="<?= (int)($u['id'] ?? 0) ?>"
                   data-username="<?= e((string)($u['username'] ?? '')) ?>"
                   onclick="openPasswordModal(this)">Ubah Password</button>
                 <?php if ($uRole === 'tim'): ?>
-                  <button type="button" class="btn" style="background:#eff6ff;color:#1d4ed8;padding:4px 10px;font-size:.8rem;white-space:nowrap;margin-right:6px;" onclick="switchJembarTab('tab-perms', document.querySelector('[data-tab=tab-perms]'))">Atur Izin</button>
+                  <button type="button" class="btn" style="background:#eff6ff;color:#1d4ed8;padding:4px 8px;font-size:.78rem;white-space:nowrap;" onclick="switchJembarTab('tab-perms', document.querySelector('[data-tab=tab-perms]'))">Atur Izin</button>
                 <?php endif; ?>
                 <?php if ($is_superadmin && !$isSelf): ?>
                   <form action="/users/delete" method="post" style="display:inline;margin:0;" onsubmit="return confirm('Hapus akun ini secara permanen?');">
                     <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>">
                     <input type="hidden" name="user_id" value="<?= e((string)($u['id'] ?? '')) ?>">
-                    <button type="submit" class="btn" style="background:#dc2626;color:#fff;padding:4px 10px;font-size:.8rem;white-space:nowrap;">Hapus</button>
+                    <button type="submit" class="btn" style="background:#dc2626;color:#fff;padding:4px 8px;font-size:.78rem;white-space:nowrap;">Hapus</button>
                   </form>
                 <?php endif; ?>
               <?php elseif ($is_superadmin && $isSelf): ?>
-                <button type="button" class="btn" style="background:#fdeff0;color:#991b1b;border:1px solid #fecaca;padding:4px 10px;font-size:.8rem;white-space:nowrap;"
+                <button type="button" class="btn" style="background:#fdeff0;color:#991b1b;border:1px solid #fecaca;padding:4px 8px;font-size:.78rem;white-space:nowrap;"
                   data-id="<?= (int)($u['id'] ?? 0) ?>"
                   data-username="<?= e((string)($u['username'] ?? '')) ?>"
                   onclick="openPasswordModal(this)">Ubah Password</button>
               <?php else: ?>
                 <span style="font-size:.8rem;color:var(--muted);white-space:nowrap;">Terkunci</span>
               <?php endif; ?>
+              </div>
             </td>
           </tr>
         <?php endforeach; ?>
