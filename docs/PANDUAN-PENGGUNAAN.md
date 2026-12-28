@@ -1,0 +1,84 @@
+# Petunjuk Penggunaan — JEMBAR (Drive Kegiatan LAN BPS Kabupaten Jember)
+
+Dokumen ini adalah panduan operasional bagi **Superadmin**, **Admin**, dan **Tim** untuk mengakses dan menggunakan aplikasi **JEMBAR** melalui browser di jaringan LAN / Wi-Fi kantor.
+
+---
+
+## 1. Persiapan Akses Domain `jembar.test`
+
+### A. Pada Komputer Server (Laragon)
+1. Pastikan file VirtualHost sudah terpasang di `C:\laragon\etc\apache2\sites-enabled\jembar.test.conf` (sudah disiapkan dengan `DocumentRoot "C:/laragon/www/drive-kantor/public"`).
+2. Buka **Laragon** → klik **Start All** (Apache & MySQL aktif).
+3. Jika Laragon menanyakan penambahan host `jembar.test` ke `hosts` Windows, klik **Yes**. Jika ingin menambahkan manual sebagai Administrator (PowerShell Admin):
+   ```powershell
+   Add-Content -Path "C:\Windows\System32\drivers\etc\hosts" -Value "`r`n127.0.0.1 jembar.test www.jembar.test"
+   ```
+4. Uji dari browser di server: buka `http://jembar.test`.
+
+### B. Pada Laptop / HP Rekan Kerja di Wi-Fi LAN
+Agar perangkat lain di Wi-Fi LAN bisa membuka `http://jembar.test`:
+- **Opsi 1 (Jika ada DNS lokal / Mikrotik / Pi-hole kantor)**: tambahkan A-record `jembar.test` mengarah ke IP statis server Laragon (mis. `192.168.1.50`).
+- **Opsi 2 (Tanpa DNS lokal)**: tambahkan baris berikut ke file `hosts` di laptop klien (ganti IP sesuai IP LAN server):
+  - Windows (`C:\Windows\System32\drivers\etc\hosts`): `<IP_SERVER_LAN> jembar.test`
+  - Linux/macOS (`/etc/hosts`): `<IP_SERVER_LAN> jembar.test`
+- **Opsi 3 (Akses langsung IP tanpa ubah hosts)**: jika `jembar.test.conf` adalah vhost aktif atau diakses via `http://<IP_SERVER_LAN>/`, pastikan tidak ada vhost lain yang mendahului di Apache atau gunakan header `Host: jembar.test`.
+
+---
+
+## 2. Login & Keamanan Akun
+
+1. Buka browser dan akses **`http://jembar.test/login`**.
+2. Masukkan **Username** dan **Password** awal (wajib segera ganti password setelah login pertama):
+
+| Role | Username | Password Awal | Kewenangan |
+|---|---|---|---|
+| `superadmin` | `superadmin` | `super123` | Akses semua folder, lihat log aktivitas, kelola akun `admin` & `tim` |
+| `admin` | `admin` | `admin123` | Akses semua folder, lihat log aktivitas, buat & kelola akun `tim` saja |
+| `tim` | `tim_umum` | `umum123` | Tim Kerja Umum (`Umum` & `Bersama`) |
+| `tim` | `tim_produksi` | `prod123` | Tim Kerja Statistik Produksi (`Statistik-Produksi` & `Bersama`) |
+| `tim` | `tim_distribusi` | `dist123` | Tim Kerja Statistik Distribusi (`Statistik-Distribusi` & `Bersama`) |
+| `tim` | `tim_sosial` | `sosial123` | Tim Kerja Statistik Sosial (`Statistik-Sosial` & `Bersama`) |
+| `tim` | `tim_pengolahan` | `olah123` | Tim Kerja Pengolahan dan Layanan Statistik (`Pengolahan-Layanan` & `Bersama`) |
+| `tim` | `tim_sektoral` | `sektoral123` | Tim Kerja Pembinaan & Evaluasi Statistik Sektoral (`Pembinaan-Sektoral` & `Bersama`) |
+
+3. Setelah selesai bekerja, selalu klik **Logout** di pojok kanan atas agar sesi ditutup aman.
+
+---
+
+## 3. Panduan Penggunaan per Fitur
+
+### A. Menjelajahi Folder & Berkas (Semua Role)
+1. Di halaman **Dashboard**, panel kiri menampilkan daftar folder yang diizinkan untuk akun Anda.
+2. Klik nama folder (mis. `Folder Tim A` atau `Folder Bersama`) untuk melihat daftar sub-folder dan berkas di dalamnya.
+3. Untuk mengunduh berkas, klik tombol/tautan **Unduh** pada baris berkas yang diinginkan. Semua berkas dikirim aman melalui streaming PHP (bukan tautan langsung ke disk).
+
+### B. Membuat Sub-Folder & Mengunggah Berkas (`can_write = 1`)
+1. Buka folder tujuan yang memiliki izin tulis.
+2. **Buat Sub-folder**: isi nama sub-folder pada form **Buat Sub-folder**, lalu klik **Buat**.
+3. **Upload Berkas**: pilih berkas dari komputer/HP pada form **Upload Berkas**, lalu klik **Upload**.
+   - **Format yang diizinkan**: `pdf`, `doc`, `docx`, `xls`, `xlsx`, `ppt`, `pptx`, `csv`, `txt`, `rtf`, `odt`, `ods`, `odp`, `zip`, `jpg`, `jpeg`, `png`.
+   - **Batas ukuran**: maksimal **25 MB** per berkas.
+   - **Ditolak otomatis**: file skrip/eksekusi (`.php`, `.exe`, `.bat`, `.ps1`, `.html`, `.js`, `.svg`, serta ekstensi ganda seperti `.php.jpg`) akan ditolak dan dicatat sebagai `denied`.
+
+### C. Menghapus Berkas (`can_delete = 1`)
+- Pada folder di mana Anda memiliki izin hapus (mis. `tim_a` di `Folder Tim A`, namun tidak di `Folder Bersama`), tombol **Hapus** muncul di kolom Aksi. Klik **Hapus** untuk menghapus berkas secara permanen dari `D:\Drive BPS Jember`.
+
+### D. Manajemen Akun & Izin Folder (`superadmin` & `admin`)
+1. Klik tautan **Kelola Pengguna** di header Dashboard (`/users`).
+2. **Membuat Akun Baru**:
+   - `superadmin` dapat memilih role **`tim`** atau **`admin`**.
+   - `admin` hanya dapat membuat akun dengan role **`tim`** (percobaan eskalasi ke `admin`/`superadmin` ditolak `403` dan dicatat di log).
+   - Untuk akun `tim`, centang izin folder (`baca`, `tulis`, `hapus`) sesuai kebutuhan tim.
+3. **Memperbarui Izin Folder Tim**: gunakan panel **Hak Akses Folder Tim** untuk mengubah hak `baca`/`tulis`/`hapus` kapan saja, lalu klik **Simpan Perubahan Izin**.
+4. **Ubah Password & Hapus Akun**:
+   - Di tab **Daftar Akun**, klik **Ubah Password** (minimal 6 karakter). `superadmin` dapat mengubah password akun `admin`, `tim`, maupun dirinya sendiri; `admin` hanya dapat mengubah password akun `tim`.
+   - Tombol **Hapus** hanya tersedia bagi `superadmin` (tidak dapat menghapus akunnya sendiri) dan dicatat ke log audit.
+
+### E. Memantau Log Aktivitas (`superadmin` & `admin`)
+- Di bagian bawah Dashboard, tersedia tabel **Log Aktivitas Terbaru** (15 aktivitas terakhir) yang mencatat `login`, `logout`, `login_failed`, `list`, `mkdir`, `upload`, `download`, `delete`, serta **`denied`** apabila ada percobaan akses lintas folder atau upload file terlarang.
+
+---
+
+## 4. Kepatuhan Data & SOP BPS Kabupaten Jember
+- Aplikasi **JEMBAR** ditujukan untuk dokumen kegiatan dan arsip kerja LAN internal.
+- Mematuhi **UU No. 16 Tahun 1997 tentang Statistik**: **DILARANG** mengunggah atau menyimpan data mentah rahasia/individu (microdata responden sensitif) di luar jalur resmi yang ditetapkan BPS.
