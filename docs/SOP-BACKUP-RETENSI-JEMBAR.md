@@ -1,10 +1,10 @@
 # SOP Backup & Retensi JEMBAR — BPS Kabupaten Jember
 
 ## 1. Tujuan & Kepatuhan
-Menjamin ketersediaan, integritas, dan pemulihan data JEMBAR (Drive Kegiatan LAN BPS Kabupaten Jember) sesuai UU No. 16 Tahun 1997 tentang Statistik, SOP BPS, dan prinsip netralitas institusi. Dilarang menyimpan data mentah rahasia/individu (microdata sensitif) di luar jalur resmi; data dummy wajib berprefiks `DUMMY_`/`TEST_`.
+Menjamin ketersediaan, integritas, dan pemulihan data JEMBAR (Jejaring Elektronik Manajemen Berkas & Arsip) sesuai UU No. 16 Tahun 1997 tentang Statistik, SOP BPS, dan prinsip netralitas institusi. Dilarang menyimpan data mentah rahasia/individu (microdata sensitif) di luar jalur resmi; data dummy wajib berprefiks `DUMMY_`/`TEST_`.
 
 ## 2. Ruang Lingkup
-- **Storage fisik**: `"D:\Drive BPS Jember"` (subfolder `Umum`, `Statistik-Produksi`, `Statistik-Distribusi`, `Statistik-Sosial`, `Pengolahan-Layanan`, `Pembinaan-Sektoral`, `Bersama`, `_arsip_2026`).
+- **Storage fisik**: `"D:\Drive BPS Jember"` (subfolder `Umum`, `Statistik-Produksi`, `Statistik-Distribusi`, `Statistik-Sosial`, `Pengolahan-Layanan`, `Pembinaan-Sektoral`, `ZI-SAKIP`, `Bersama`, `_arsip_2026`).
 - **Database MySQL**: `jembar_drive` (tabel `users`, `folders`, `folder_permissions`, `audit_logs`).
 - Tidak menyentuh DocumentRoot `public/` web server.
 

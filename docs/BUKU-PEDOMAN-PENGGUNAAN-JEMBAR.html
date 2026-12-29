@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Buku Pedoman Penggunaan Aplikasi JEMBAR — BPS Kabupaten Jember</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 18mm 16mm 18mm 16mm;
+  }
+  @page :first {
+    margin: 0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    color: #0f172a;
+    line-height: 1.58;
+    font-size: 10.2pt;
+    margin: 0;
+    padding: 0;
+  }
+  /* Cover Page */
+  .cover {
+    height: 297mm;
+    width: 210mm;
+    background: linear-gradient(155deg, #0b1630 0%, #172554 55%, #1d4ed8 100%);
+    color: #ffffff;
+    padding: 28mm 22mm 22mm 22mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    page-break-after: always;
+  }
+  .cover-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.28);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 9.5pt;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+  .cover h1 {
+    font-size: 30pt;
+    line-height: 1.15;
+    margin: 18px 0 12px 0;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  .cover-sub {
+    font-size: 14pt;
+    line-height: 1.45;
+    color: #dbeafe;
+    max-width: 150mm;
+    margin: 0 0 24px 0;
+  }
+  .cover-box {
+    background: rgba(255,255,255,0.10);
+    border: 1px solid rgba(255,255,255,0.22);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-size: 10pt;
+    line-height: 1.65;
+  }
+  .cover-footer {
+    border-top: 1px solid rgba(255,255,255,0.22);
+    padding-top: 14px;
+    font-size: 9.5pt;
+    color: #bfdbfe;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  /* Headings & Sections */
+  h2.chapter {
+    font-size: 15pt;
+    color: #1e3a8a;
+    border-bottom: 2px solid #2563eb;
+    padding-bottom: 6px;
+    margin: 18px 0 12px 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 11.5pt;
+    color: #0f172a;
+    margin: 14px 0 6px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 0 0 9px 0; text-align: justify; }
+  ul, ol { margin: 4px 0 10px 0; padding-left: 20px; }
+  li { margin-bottom: 4px; }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 9pt;
+    color: #0f172a;
+  }
+
+  /* Tables */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 14px 0;
+    font-size: 9.3pt;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 7px 9px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #eff6ff;
+    color: #1e3a8a;
+    font-weight: 700;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+
+  /* Callouts */
+  .tip, .warn {
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 10px 0 14px 0;
+    font-size: 9.5pt;
+    page-break-inside: avoid;
+  }
+  .tip {
+    background: #f0fdf4;
+    border-left: 4px solid #16a34a;
+    color: #14532d;
+  }
+  .warn {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    color: #78350f;
+  }
+
+  /* Figures / Screenshots */
+  figure {
+    margin: 12px 0 16px 0;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  figure img {
+    max-width: 100%;
+    max-height: 112mm;
+    width: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.10);
+  }
+  figcaption {
+    font-size: 8.8pt;
+    color: #475569;
+    margin-top: 6px;
+    font-style: italic;
+  }
+
+  .page-break { page-break-before: always; }
+  .toc-list { list-style: none; padding-left: 0; }
+  .toc-list li {
+    padding: 6px 0;
+    border-bottom: 1px dashed #cbd5e1;
+    font-weight: 600;
+    color: #1e293b;
+  }
+</style>
+</head>
+<body>
+
+<!-- SAMPUL -->
+<section class="cover">
+  <div>
+    <span class="cover-badge">BPS Kabupaten Jember &bull; Panduan Resmi Pengguna</span>
+    <h1>BUKU PETUNJUK PENGGUNAAN JEMBAR</h1>
+    <p class="cover-sub">
+      <strong>Jejaring Elektronik Manajemen Berkas &amp; Arsip</strong><br>
+      Sistem Penyimpanan dan Kolaborasi Dokumen Kegiatan Berbasis Jaringan LAN
+    </p>
+    <div class="cover-box">
+      <strong>Cakupan Panduan:</strong><br>
+      &bull; Masuk Aplikasi &amp; Pengamanan Kata Sandi<br>
+      &bull; Navigasi Dashboard, Pencarian Global &amp; Pohon Folder Tim Kerja<br>
+      &bull; Unggah Berkas/Folder, Unduh, Ubah Nama &amp; Hapus (Trash)<br>
+      &bull; Pratinjau Dokumen Universal, Editor CSV &amp; Edit Lokal Office<br>
+      &bull; Manajemen Pengguna, Backup &amp; Restore, serta Aduan Bug
+    </div>
+  </div>
+  <div class="cover-footer">
+    <span>Tim Pengolahan dan Layanan Statistik (IT) &mdash; BPS Kabupaten Jember</span>
+    <span>Versi 1.2.0 &bull; Desember 2026</span>
+  </div>
+</section>
+
+<!-- DAFTAR ISI -->
+<h2 class="chapter">Daftar Isi</h2>
+<ul class="toc-list">
+  <li>Bab 1. Pengenalan JEMBAR, Peran Pengguna, dan Kepatuhan Data</li>
+  <li>Bab 2. Memulai Aplikasi dan Pengamanan Kata Sandi</li>
+  <li>Bab 3. Mengenal Halaman Dashboard dan Pencarian Global</li>
+  <li>Bab 4. Mengelola Berkas dan Folder Tim Kerja</li>
+  <li>Bab 5. Pratinjau Dokumen, Editor CSV, dan Edit Lokal Office</li>
+  <li>Bab 6. Manajemen Pengguna, Backup &amp; Restore, serta Folder Hapus</li>
+  <li>Bab 7. Halaman Tentang Aplikasi dan Pelaporan Bug (Aduan)</li>
+  <li>Bab 8. Tanya Jawab Singkat (FAQ)</li>
+</ul>
+
+<div class="tip">
+  <strong>Ringkasan Kepatuhan (UU No. 16 Tahun 1997 tentang Statistik):</strong><br>
+  JEMBAR berjalan sepenuhnya di jaringan lokal (LAN) kantor BPS Kabupaten Jember tanpa mengirim berkas ke layanan cloud internet. Seluruh pegawai dilarang mengunggah data mikro sensitif/rahasia responden di luar ketentuan resmi yang berlaku.
+</div>
+
+<!-- BAB 1 -->
+<h2 class="chapter">Bab 1. Pengenalan JEMBAR, Peran Pengguna, dan Kepatuhan Data</h2>
+<p>
+  <strong>JEMBAR</strong> (<em>Jejaring Elektronik Manajemen Berkas &amp; Arsip</em>) adalah aplikasi drive internal berbasis web yang dirancang agar seluruh Tim Kerja di BPS Kabupaten Jember dapat menyimpan, membagikan, meninjau, dan mengarsipkan dokumen kegiatan secara terpusat di server lokal kantor.
+</p>
+
+<h3>1.1 Peran Pengguna (Role)</h3>
+<p>Setiap akun memiliki hak akses berbeda sesuai perannya pada Tabel 1.1.</p>
+<table>
+  <thead>
+    <tr>
+      <th style="width:20%;">Peran (Role)</th>
+      <th style="width:45%;">Hak Akses Folder</th>
+      <th style="width:35%;">Hak Administrasi</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Superadmin</strong></td>
+      <td>Akses penuh (Baca, Tulis, Hapus) ke seluruh folder aktif termasuk Arsip &amp; Trash.</td>
+      <td>Kelola seluruh akun (<code>admin</code> &amp; <code>tim</code>), Backup &amp; Restore, Log Aktivitas, dan tindak lanjut aduan.</td>
+    </tr>
+    <tr>
+      <td><strong>Admin</strong></td>
+      <td>Akses penuh ke seluruh folder aktif termasuk Arsip &amp; Trash.</td>
+      <td>Kelola akun khusus peran <code>tim</code> beserta izin foldernya, pantau Log Aktivitas, dan tindak lanjut aduan.</td>
+    </tr>
+    <tr>
+      <td><strong>Tim</strong></td>
+      <td>Hanya folder yang diberikan izin oleh Admin (misalnya folder Tim masing-masing dan Folder Bersama).</td>
+      <td>Ganti kata sandi pribadi, pulihkan berkas sesuai izin, dan kirim aduan bug.</td>
+    </tr>
+  </tbody>
+</table>
+
+<h3>1.2 Struktur Folder Resmi</h3>
+<p>JEMBAR menyediakan 10 direktori utama: <strong>1. Umum</strong>, <strong>2. Statistik Produksi</strong>, <strong>3. Statistik Distribusi</strong>, <strong>4. Statistik Sosial</strong>, <strong>5. Pengolahan dan Layanan Statistik</strong>, <strong>6. Pembinaan Statistik Sektoral &amp; EPSS</strong>, <strong>7. Tim ZI &amp; SAKIP</strong>, <strong>Folder Bersama</strong>, <strong>Arsip Tahun 2026</strong>, dan <strong>Folder Hapus (Trash)</strong>.</p>
+
+<!-- BAB 2 -->
+<div class="page-break"></div>
+<h2 class="chapter">Bab 2. Memulai Aplikasi dan Pengamanan Kata Sandi</h2>
+<p>
+  Buka browser (Google Chrome atau Microsoft Edge) pada komputer yang terhubung ke jaringan LAN kantor, lalu ketik alamat <code>http://jembar.test</code> atau alamat IP server LAN yang diberikan oleh Administrator.
+</p>
+<ol>
+  <li>Masukkan <strong>Username</strong> (contoh: <code>tim_umum</code>, <code>tim_zi_sakip</code>) dan <strong>Password</strong> yang diberikan Administrator.</li>
+  <li>Klik ikon mata di sebelah kolom Password bila ingin memeriksa ketikan kata sandi.</li>
+  <li>Klik tombol <strong>Masuk</strong>. Apabila baru pertama kali masuk menggunakan akun bawaan, sistem akan mengarahkan Anda ke halaman <strong>Ganti Password</strong> untuk membuat kata sandi pribadi minimal 10 karakter.</li>
+</ol>
+<figure>
+  <img src="assets/pedoman/01-login.png" alt="Halaman Login JEMBAR">
+  <figcaption>Gambar 2.1 Tampilan halaman masuk (Login) aplikasi JEMBAR.</figcaption>
+</figure>
+<div class="warn">
+  <strong>Keamanan Login:</strong> Jika terjadi kegagalan login berulang kali dalam waktu singkat, sistem akan membatasi percobaan masuk sementara dan mencatatnya pada Log Aktivitas.
+</div>
+
+<!-- BAB 3 -->
+<h2 class="chapter">Bab 3. Mengenal Halaman Dashboard dan Pencarian Global</h2>
+<p>
+  Setelah berhasil masuk, Anda akan diarahkan ke halaman <strong>Dashboard</strong> yang menampilkan:
+</p>
+<ul>
+  <li><strong>Menu Sidebar Kiri</strong>: navigasi cepat ke Dashboard, Ganti Password, Kelola Pengguna (khusus Admin/Superadmin), Backup &amp; Restore (khusus Superadmin), Folder Hapus, dan Tentang &amp; Aduan.</li>
+  <li><strong>Kolom Pencarian Global</strong>: ketik nama berkas atau kata kunci untuk mencari dokumen di seluruh folder yang boleh Anda akses.</li>
+  <li><strong>Kartu Direktori Tim Kerja &amp; Arsip</strong>: klik salah satu kartu folder untuk membuka isinya.</li>
+  <li><strong>Log Aktivitas Terbaru</strong> (khusus Admin/Superadmin): menampilkan 15 aktivitas terakhir termasuk login, unggah, unduh, dan akses ditolak.</li>
+</ul>
+<figure>
+  <img src="assets/pedoman/02-dashboard.png" alt="Halaman Dashboard JEMBAR">
+  <figcaption>Gambar 3.1 Tampilan halaman utama Dashboard JEMBAR beserta kartu folder dan log aktivitas.</figcaption>
+</figure>
+
+<!-- BAB 4 -->
+<div class="page-break"></div>
+<h2 class="chapter">Bab 4. Mengelola Berkas dan Folder Tim Kerja</h2>
+<p>
+  Saat membuka salah satu folder (misalnya <em>1. Umum</em>), layar terbagi menjadi <strong>Pohon Struktur Folder</strong> di sebelah kiri dan <strong>Daftar Isi Folder</strong> di sebelah kanan.
+</p>
+<h3>4.1 Mengunggah Berkas, Folder, atau Membuat Sub-Folder</h3>
+<p>Jika akun Anda memiliki izin tulis (<code>can_write</code>), klik tombol biru <strong>+ Baru &#9662;</strong> di kanan atas tabel untuk memilih:</p>
+<ul>
+  <li><strong>Buat Folder Baru</strong>: membuat sub-folder baru di dalam direktori aktif.</li>
+  <li><strong>Upload Berkas</strong>: mendukung pilih banyak berkas sekaligus atau seret-lepas (<em>drag &amp; drop</em>) dengan indikator progres.</li>
+  <li><strong>Upload Folder</strong>: mengunggah satu folder beserta seluruh sub-foldernya secara otomatis.</li>
+</ul>
+<h3>4.2 Menggunakan Tombol Aksi pada Baris Berkas</h3>
+<p>Setiap baris berkas memiliki tombol aksi yang ringkas dan seragam:</p>
+<ul>
+  <li><strong>Lihat</strong>: membuka pratinjau isi berkas langsung di browser.</li>
+  <li><strong>Unduh</strong>: menyimpan salinan berkas ke komputer Anda.</li>
+  <li><strong>&#8943; (Aksi Lainnya)</strong>: membuka menu pilihan lanjutan yaitu <em>Edit CSV</em> (khusus berkas CSV), <em>Edit Lokal (Office)</em>, <em>Ubah Nama</em>, dan <em>Hapus</em> (memindahkan ke Folder Hapus/Trash).</li>
+</ul>
+<figure>
+  <img src="assets/pedoman/03-folder-aksi.png" alt="Tampilan isi folder dan menu aksi">
+  <figcaption>Gambar 4.1 Tampilan isi folder, pohon direktori, dan menu dropdown aksi (&hellip;) pada berkas.</figcaption>
+</figure>
+
+<!-- BAB 5 -->
+<div class="page-break"></div>
+<h2 class="chapter">Bab 5. Pratinjau Dokumen, Editor CSV, dan Edit Lokal Office</h2>
+
+<h3>5.1 Pratinjau Dokumen Universal (Tombol Lihat)</h3>
+<p>
+  Klik tombol <strong>Lihat</strong> pada berkas apa pun untuk membukanya langsung di dalam jendela pratinjau tanpa perlu mengunduh terlebih dahulu. Format yang didukung antara lain:
+</p>
+<ul>
+  <li><strong>PDF &amp; Gambar</strong> (<code>.pdf</code>, <code>.jpg</code>, <code>.jpeg</code>, <code>.png</code>): tampil langsung menggunakan viewer bawaan browser.</li>
+  <li><strong>Dokumen Word, Excel &amp; PowerPoint</strong> (<code>.docx</code>, <code>.xlsx</code>, <code>.pptx</code>, <code>.odt</code>, <code>.ods</code>, <code>.odp</code>): teks, heading, dan tabel ditampilkan rapi di dalam halaman pratinjau.</li>
+  <li><strong>Teks &amp; Arsip</strong> (<code>.txt</code>, <code>.rtf</code>, <code>.csv</code>, <code>.zip</code>): menampilkan isi teks, tabel data, atau daftar isi arsip ZIP.</li>
+</ul>
+<figure>
+  <img src="assets/pedoman/04-preview-docx.png" alt="Pratinjau Dokumen DOCX">
+  <figcaption>Gambar 5.1 Contoh pratinjau berkas Word (.docx) lengkap dengan tabel terstruktur di dalam browser.</figcaption>
+</figure>
+
+<h3>5.2 Editor Tabel CSV Langsung di Browser</h3>
+<p>
+  Untuk berkas <code>.csv</code>, klik menu <strong>&#8943; &rarr; Edit CSV</strong>. Anda dapat mengedit isi sel secara langsung, menambah baris atau kolom (<strong>+ Baris</strong> / <strong>+ Kolom</strong>), memilih pemisah koma (<code>,</code>) atau titik koma (<code>;</code>), lalu klik <strong>Simpan CSV</strong>.
+</p>
+<figure>
+  <img src="assets/pedoman/05-editor-csv.png" alt="Editor Tabel CSV">
+  <figcaption>Gambar 5.2 Tampilan Editor Tabel CSV interaktif langsung di dalam aplikasi JEMBAR.</figcaption>
+</figure>
+
+<h3>5.3 Edit Lokal di Microsoft Office (Word / Excel / PowerPoint)</h3>
+<p>
+  Untuk mengedit dokumen Office menggunakan aplikasi Microsoft Word, Excel, atau PowerPoint di komputer Anda dan menyimpannya kembali ke JEMBAR secara otomatis (<code>Ctrl+S</code>):
+</p>
+<ol>
+  <li>Klik menu <strong>&#8943; &rarr; Edit Lokal (Office)</strong> pada berkas target.</li>
+  <li>Konfirmasi dialog browser untuk membuka Microsoft Word/Excel/PowerPoint.</li>
+  <li>Setelah selesai mengedit, cukup tekan <strong>Ctrl+S</strong> untuk menyimpan perubahan kembali ke server JEMBAR.</li>
+</ol>
+<div class="tip">
+  <strong>Syarat Auto-Save MS Office:</strong> Pastikan Anda mengakses JEMBAR melalui alamat aman HTTPS (<code>https://jembar.test</code>) yang telah diaktifkan di server Laragon agar Microsoft Office mengizinkan penyimpanan langsung ke WebDAV.
+</div>
+
+<!-- BAB 6 -->
+<div class="page-break"></div>
+<h2 class="chapter">Bab 6. Manajemen Pengguna, Backup &amp; Restore, serta Folder Hapus</h2>
+
+<h3>6.1 Kelola Pengguna &amp; Hak Akses Folder (Admin / Superadmin)</h3>
+<p>
+  Melalui menu <strong>Kelola Pengguna</strong>, Administrator dapat memantau ringkasan jumlah akun (KPI strip), mencari/menyaring pengguna, membuat akun baru melalui tab <strong>Buat Akun Baru</strong>, mengganti kata sandi pengguna, serta mengatur hak akses <em>Baca / Tulis / Hapus</em> per folder melalui tab <strong>Hak Akses Folder Tim</strong>.
+</p>
+<figure>
+  <img src="assets/pedoman/06-users.png" alt="Halaman Kelola Pengguna">
+  <figcaption>Gambar 6.1 Halaman Kelola Pengguna lengkap dengan ringkasan KPI, filter pencarian, dan aksi pengelolaan.</figcaption>
+</figure>
+
+<h3>6.2 Backup &amp; Restore (Khusus Superadmin) &amp; Folder Hapus</h3>
+<p>
+  Menu <strong>Backup &amp; Restore</strong> digunakan oleh Superadmin untuk membuat cadangan penuh (database MySQL dan seluruh folder fisik) secara berkala, mengunduh arsip cadangan, atau memulihkan sistem. Sementara itu, berkas yang terhapus dipindahkan ke <strong>Folder Hapus (Trash)</strong> sehingga masih dapat dipulihkan melalui menu <strong>Folder Hapus</strong>.
+</p>
+<figure>
+  <img src="assets/pedoman/07-backup.png" alt="Halaman Backup & Restore">
+  <figcaption>Gambar 6.2 Halaman Manajemen Backup &amp; Restore untuk pencadangan sistem secara berkala.</figcaption>
+</figure>
+
+<!-- BAB 7 -->
+<div class="page-break"></div>
+<h2 class="chapter">Bab 7. Halaman Tentang Aplikasi dan Pelaporan Bug (Aduan)</h2>
+<p>
+  Menu <strong>Tentang &amp; Aduan</strong> tersedia di sidebar untuk seluruh pengguna. Halaman ini memuat informasi versi sistem, unit pengembang internal (<em>Tim Pengolahan dan Layanan Statistik / IT BPS Kabupaten Jember</em>), serta formulir <strong>Aduan &amp; Laporan Temuan Bug</strong>.
+</p>
+<ol>
+  <li>Pilih <strong>Kategori</strong> (<em>Bug / Error</em>, <em>Tampilan / UI</em>, <em>Hak Akses / RBAC</em>, atau <em>Saran Fitur</em>).</li>
+  <li>Isi lokasi halaman/tombol tempat kendala terjadi (opsional), judul ringkas, dan deskripsi kronologi kejadian.</li>
+  <li>Klik <strong>Kirim Aduan</strong>. Anda dapat memantau status penanganan (<em>Terbuka</em>, <em>Diproses</em>, atau <em>Selesai</em>) beserta catatan dari Administrator pada tabel riwayat di bagian bawah halaman.</li>
+</ol>
+<figure>
+  <img src="assets/pedoman/08-about.png" alt="Halaman Tentang & Aduan">
+  <figcaption>Gambar 7.1 Halaman Tentang Aplikasi, Informasi Pengembang, dan Formulir Aduan Temuan Bug.</figcaption>
+</figure>
+
+<!-- BAB 8 -->
+<h2 class="chapter">Bab 8. Tanya Jawab Singkat (FAQ)</h2>
+<table>
+  <thead>
+    <tr>
+      <th style="width:36%;">Pertanyaan</th>
+      <th style="width:64%;">Jawaban / Solusi</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Mengapa saya tidak bisa melihat folder Tim Kerja lain?</td>
+      <td>Setiap akun peran <code>tim</code> hanya memiliki akses ke folder timnya sendiri dan Folder Bersama. Hubungi Admin/Superadmin bila memerlukan izin tambahan.</td>
+    </tr>
+    <tr>
+      <td>Mengapa tombol Edit Lokal gagal menyimpan di MS Word/Excel?</td>
+      <td>Pastikan Anda mengakses JEMBAR melalui <code>https://jembar.test</code> (HTTPS aktif) dan sertifikat SSL lokal sudah dipercaya oleh Windows.</td>
+    </tr>
+    <tr>
+      <td>Berkas terhapus tidak sengaja, apakah masih bisa kembali?</td>
+      <td>Ya. Buka menu <strong>Folder Hapus</strong> di sidebar untuk memulihkan berkas yang berada di direktori sampah, atau hubungi Admin.</td>
+    </tr>
+    <tr>
+      <td>Jenis berkas apa saja yang bisa diunggah?</td>
+      <td>Dokumen Office (<code>doc/docx</code>, <code>xls/xlsx</code>, <code>ppt/pptx</code>, <code>odt/ods/odp</code>), <code>pdf</code>, <code>csv</code>, <code>txt</code>, <code>rtf</code>, <code>zip</code>, dan gambar (<code>jpg/jpeg/png</code>) dengan batas maksimal 25 MB per berkas. File skrip/eksekusi (<code>.php</code>, <code>.exe</code>, <code>.bat</code>, dll.) ditolak demi keamanan.</td>
+    </tr>
+  </tbody>
+</table>
+
+</body>
+</html>

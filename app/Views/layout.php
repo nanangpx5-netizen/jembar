@@ -2,7 +2,7 @@
 if (!function_exists('e')) {
     function e($v) { return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 }
-$title = isset($title) ? $title : 'JEMBAR — Drive Kegiatan LAN BPS Kabupaten Jember';
+$title = isset($title) ? $title : 'JEMBAR — Jejaring Elektronik Manajemen Berkas & Arsip';
 $active = isset($active) ? $active : '';
 $user = isset($user) ? $user : '';
 $role = isset($role) ? $role : '';
@@ -38,7 +38,7 @@ $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'jembar.test';
 <div class="app-shell">
   <aside class="sidebar">
   <button type="button" class="btn close-menu-btn" onclick="document.querySelector('.sidebar').classList.remove('open')">✕ Tutup</button>
-    <div class="brand">JEMBAR — Drive Kegiatan LAN BPS Kabupaten Jember</div>
+    <div class="brand">JEMBAR — Jejaring Elektronik Manajemen Berkas & Arsip</div>
     <nav>
       <a href="/dashboard" class="<?= $active === 'dashboard' ? 'active' : '' ?>">Dashboard</a>
       <a href="/account/password" class="<?= $active === 'account' ? 'active' : '' ?>">Ganti Password</a>
@@ -49,6 +49,7 @@ $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'jembar.test';
         <a href="/backup" class="<?= $active === 'backup' ? 'active' : '' ?>">Backup &amp; Restore</a>
       <?php endif; ?>
       <a href="/trash" class="<?= $active === 'trash' ? 'active' : '' ?>">Folder Hapus</a>
+      <a href="/about" class="<?= $active === 'about' ? 'active' : '' ?>">Tentang &amp; Aduan</a>
     </nav>
     <div class="status">LAN Aktif (<?= e($host) ?>)</div>
     <div style="margin-top:auto;">

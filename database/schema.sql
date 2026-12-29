@@ -1,5 +1,5 @@
 -- ============================================================================
--- JEMBAR — Drive Kegiatan LAN BPS Kabupaten Jember
+-- JEMBAR — Jejaring Elektronik Manajemen Berkas & Arsip
 -- Skema Database MySQL 8.x (utf8mb4 / utf8mb4_0900_ai_ci)
 -- Fase 0: Pondasi Skema & Rencana Seed
 -- ============================================================================
@@ -119,8 +119,9 @@ CREATE TABLE IF NOT EXISTS `audit_logs` (
 --    - tim_sosial      | role: 'tim'        | full_name: 'Tim Kerja Statistik Sosial'
 --    - tim_pengolahan  | role: 'tim'        | full_name: 'Tim Kerja Pengolahan dan Layanan Statistik'
 --    - tim_sektoral    | role: 'tim'        | full_name: 'Tim Kerja Pembinaan & Evaluasi Statistik Sektoral'
+--    - tim_zi_sakip    | role: 'tim'        | full_name: 'Tim Kerja ZI & SAKIP'
 --
--- 2) Folder Awal (9 folder di bawah "D:\Drive BPS Jember", termasuk _arsip_2026
+-- 2) Folder Awal (10 folder di bawah "D:\Drive BPS Jember", termasuk _arsip_2026
 --    dan _hapus sebagai folder trash).
 --
 -- 3) Pemetaan folder_permissions: tiap akun tim memiliki folder timnya sendiri

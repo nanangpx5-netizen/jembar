@@ -918,4 +918,256 @@ class DriveController
         header('Location: ' . $redirect);
         exit;
     }
+
+    public function csvRead(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $user = jembar_current_user($this->pdo, $this->userModel);
+        if ($user === null) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Sesi tidak valid']);
+            return;
+        }
+        $userId = (int)$user['id'];
+        $role = (string)$user['role'];
+        $folderId = (int)($_GET['folder_id'] ?? 0);
+        $relative = (string)($_GET['path'] ?? '');
+
+        if (!$this->folderModel->checkPermission($userId, 'download', $folderId, $role)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Baca CSV tanpa izin');
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Akses ditolak']);
+            return;
+        }
+        $folder = $this->folderModel->findAccessibleFolderById($folderId, $userId, $role);
+        if ($folder === null) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Folder tidak ditemukan']);
+            return;
+        }
+        $base = jembar_resolve_folder_base((string)$folder['physical_name']);
+        if ($base === null) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Direktori fisik tidak ditemukan']);
+            return;
+        }
+        $target = $this->fileModel->resolveExistingFile($base, $relative);
+        if ($target === null || strtolower(pathinfo($target, PATHINFO_EXTENSION)) !== 'csv') {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Target bukan CSV atau tidak aman');
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Berkas CSV tidak ditemukan']);
+            return;
+        }
+        if ((int)filesize($target) > 5242880) {
+            http_response_code(413);
+            echo json_encode(['ok' => false, 'error' => 'Ukuran CSV melebihi batas 5 MB untuk editor browser']);
+            return;
+        }
+
+        $fp = fopen($target, 'rb');
+        if ($fp === false) {
+            http_response_code(500);
+            echo json_encode(['ok' => false, 'error' => 'Gagal membuka berkas CSV']);
+            return;
+        }
+        $firstLine = fgets($fp);
+        rewind($fp);
+        $delimiter = ',';
+        if (is_string($firstLine) && substr_count($firstLine, ';') > substr_count($firstLine, ',')) {
+            $delimiter = ';';
+        }
+        $rows = [];
+        while (($row = fgetcsv($fp, 0, $delimiter, '"', '\\')) !== false) {
+            if (count($rows) === 0 && isset($row[0])) {
+                $row[0] = preg_replace('/^\xEF\xBB\xBF/', '', (string)$row[0]) ?? (string)$row[0];
+            }
+            $rows[] = $row;
+            if (count($rows) >= 2000) {
+                break;
+            }
+        }
+        fclose($fp);
+        if (empty($rows)) {
+            $rows = [['']];
+        }
+
+        jembar_audit_log($this->pdo, $userId, $folderId, 'download', $relative, 'Buka editor CSV');
+        echo json_encode([
+            'ok' => true,
+            'name' => basename($target),
+            'delimiter' => $delimiter,
+            'can_write' => $this->folderModel->checkPermission($userId, 'upload', $folderId, $role),
+            'rows' => $rows,
+        ]);
+    }
+
+    public function csvSave(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $user = jembar_current_user($this->pdo, $this->userModel);
+        if ($user === null) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Sesi tidak valid']);
+            return;
+        }
+        if (!verify_csrf()) {
+            http_response_code(419);
+            echo json_encode(['ok' => false, 'error' => 'Token CSRF tidak valid']);
+            return;
+        }
+        $userId = (int)$user['id'];
+        $role = (string)$user['role'];
+        $folderId = (int)($_POST['folder_id'] ?? 0);
+        $relative = (string)($_POST['path'] ?? '');
+        $delimiter = ($_POST['delimiter'] ?? ',') === ';' ? ';' : ',';
+        $rawRows = (string)($_POST['rows'] ?? '');
+
+        if (!$this->folderModel->checkPermission($userId, 'upload', $folderId, $role)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Simpan CSV tanpa izin tulis');
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Anda tidak memiliki izin tulis pada folder ini']);
+            return;
+        }
+        $folder = $this->folderModel->findAccessibleFolderById($folderId, $userId, $role);
+        if ($folder === null) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Folder tidak ditemukan']);
+            return;
+        }
+        $base = jembar_resolve_folder_base((string)$folder['physical_name']);
+        if ($base === null) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Direktori fisik tidak ditemukan']);
+            return;
+        }
+        $target = $this->fileModel->resolveExistingFile($base, $relative);
+        if ($target === null || is_link($target) || strtolower(pathinfo($target, PATHINFO_EXTENSION)) !== 'csv') {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Simpan CSV target tidak aman');
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Target CSV tidak valid']);
+            return;
+        }
+
+        $rows = json_decode($rawRows, true);
+        if (!is_array($rows) || empty($rows)) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Data tabel CSV tidak valid']);
+            return;
+        }
+
+        $tmp = $target . '.csv_tmp_' . bin2hex(random_bytes(6));
+        $fp = fopen($tmp, 'wb');
+        if ($fp === false) {
+            http_response_code(500);
+            echo json_encode(['ok' => false, 'error' => 'Gagal menulis berkas sementara']);
+            return;
+        }
+        foreach ($rows as $r) {
+            if (!is_array($r)) {
+                continue;
+            }
+            $cleanRow = array_map(static fn($v) => (string)$v, $r);
+            fputcsv($fp, $cleanRow, $delimiter, '"', '\\');
+        }
+        fclose($fp);
+
+        if (!@rename($tmp, $target)) {
+            @unlink($tmp);
+            http_response_code(500);
+            echo json_encode(['ok' => false, 'error' => 'Gagal menyimpan berkas CSV']);
+            return;
+        }
+
+        jembar_audit_log($this->pdo, $userId, $folderId, 'upload', $relative, 'Simpan editor CSV (' . count($rows) . ' baris)');
+        echo json_encode(['ok' => true, 'message' => 'CSV berhasil disimpan (' . count($rows) . ' baris).']);
+    }
+
+    public function preview(): void
+    {
+        $this->requireLogin();
+        $userId = (int)$_SESSION['user_id'];
+        $role = (string)$_SESSION['role'];
+        $folderId = (int)($_GET['folder_id'] ?? 0);
+        $relative = (string)($_GET['path'] ?? '');
+        if (!$this->folderModel->checkPermission($userId, 'download', $folderId, $role)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Preview tanpa izin');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
+        $folder = $this->folderModel->findAccessibleFolderById($folderId, $userId, $role);
+        if ($folder === null) {
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
+        $base = jembar_resolve_folder_base((string)$folder['physical_name']);
+        if ($base === null) {
+            http_response_code(404);
+            echo 'Folder not found';
+            return;
+        }
+        $target = $this->fileModel->resolveExistingFile($base, $relative);
+        if ($target === null) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Preview file tidak ditemukan/tidak aman');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
+        $ext = strtolower(pathinfo($target, PATHINFO_EXTENSION));
+        $svc = new DocumentPreviewService();
+        if (!$svc->streamInline($target, $ext)) {
+            http_response_code(415);
+            echo 'Format tidak mendukung inline stream';
+            return;
+        }
+        jembar_audit_log($this->pdo, $userId, $folderId, 'download', $relative, 'Preview inline');
+        exit;
+    }
+
+    public function previewData(): void
+    {
+        header('Content-Type: application/json; charset=utf-8');
+        $user = jembar_current_user($this->pdo, $this->userModel);
+        if ($user === null) {
+            http_response_code(401);
+            echo json_encode(['ok' => false, 'error' => 'Sesi tidak valid']);
+            return;
+        }
+        $userId = (int)$user['id'];
+        $role = (string)$user['role'];
+        $folderId = (int)($_GET['folder_id'] ?? 0);
+        $relative = (string)($_GET['path'] ?? '');
+        if (!$this->folderModel->checkPermission($userId, 'download', $folderId, $role)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Preview data tanpa izin');
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Akses ditolak']);
+            return;
+        }
+        $folder = $this->folderModel->findAccessibleFolderById($folderId, $userId, $role);
+        if ($folder === null) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Folder tidak ditemukan']);
+            return;
+        }
+        $base = jembar_resolve_folder_base((string)$folder['physical_name']);
+        if ($base === null) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Direktori fisik tidak ditemukan']);
+            return;
+        }
+        $target = $this->fileModel->resolveExistingFile($base, $relative);
+        if ($target === null) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Preview data file tidak ditemukan/tidak aman');
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Berkas tidak ditemukan']);
+            return;
+        }
+        $svc = new DocumentPreviewService();
+        $data = $svc->extractPreviewData($target);
+        if (($data['ok'] ?? false) === true) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'download', $relative, 'Preview dokumen');
+        }
+        echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    }
 }

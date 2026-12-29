@@ -32,6 +32,7 @@ Catatan: gunakan password hasil seed (dari ENV/console seed) lalu wajib ganti sa
 - [ ] `tim_sosial` — hanya `Statistik-Sosial` & `Bersama`.
 - [ ] `tim_pengolahan` — hanya `Pengolahan-Layanan` & `Bersama`.
 - [ ] `tim_sektoral` — hanya `Pembinaan-Sektoral` & `Bersama`.
+- [ ] `tim_zi_sakip` — hanya `ZI-SAKIP` & `Bersama`.
 - [ ] Logout berhasil; sesi ditutup, kembali ke halaman login.
 
 ### 3.2 Upload, download streaming, hapus berkas

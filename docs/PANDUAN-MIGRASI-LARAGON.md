@@ -1,6 +1,6 @@
 # Panduan Setup & Migrasi Laragon — JEMBAR (PC Baru)
 
-Dokumen ini mencatat spesifikasi lingkungan **Laragon** aktual yang digunakan untuk menjalankan **JEMBAR** (*Drive Kegiatan LAN BPS Kabupaten Jember*) serta langkah lengkap untuk memindahkan dan menjalankannya di PC lain.
+Dokumen ini mencatat spesifikasi lingkungan **Laragon** aktual yang digunakan untuk menjalankan **JEMBAR** (*Jejaring Elektronik Manajemen Berkas & Arsip*) serta langkah lengkap untuk memindahkan dan menjalankannya di PC lain.
 
 ---
 
@@ -23,15 +23,16 @@ Dokumen ini mencatat spesifikasi lingkungan **Laragon** aktual yang digunakan un
 1. **Salin folder aplikasi** ke PC baru pada path:
    `C:\laragon\www\drive-kantor`
 2. **Siapkan folder storage fisik di luar web root**:
-   Buat folder `"D:\Drive BPS Jember"` beserta 8 subfolder resmi:
+   Buat folder `"D:\Drive BPS Jember"` beserta 9 subfolder resmi:
    ```powershell
    $root = "D:\Drive BPS Jember"
-   foreach ($d in @("Umum","Statistik-Produksi","Statistik-Distribusi","Statistik-Sosial","Pengolahan-Layanan","Pembinaan-Sektoral","Bersama","_arsip_2026")) {
+   foreach ($d in @("Umum","Statistik-Produksi","Statistik-Distribusi","Statistik-Sosial","Pengolahan-Layanan","Pembinaan-Sektoral","ZI-SAKIP","Bersama","_arsip_2026")) {
      New-Item -ItemType Directory -Force -Path (Join-Path $root $d) | Out-Null
    }
    ```
    - Jika memindahkan data lama, salin isi `"D:\Drive BPS Jember"` dari PC lama ke lokasi yang sama di PC baru.
    - Jika PC baru **tidak memiliki drive `D:`**, set environment variable `JEMBAR_STORAGE_ROOT` di Apache/OS (mis. `C:/JembarStorage`) agar tetap berada **di luar `public/`**.
+   - Pada instalasi yang sudah berjalan, buat folder fisik `ZI-SAKIP` di storage root lalu jalankan ulang `php database/seed.php` untuk membuat akun `tim_zi_sakip`, folder aplikasi, dan izin awalnya. Password awal akun baru ditampilkan satu kali di console atau dibaca dari ENV `JEMBAR_SEED_TIM_ZI_SAKIP_PASSWORD`.
 
 ---
 
@@ -106,5 +107,5 @@ Jalankan pemeriksaan berikut di PC baru:
 & "C:\laragon\bin\php\php-8.3.36-Win32-vs16-x64\php.exe" "C:\laragon\www\drive-kantor\tests\smoke_test.php"
 ```
 - `httpd.exe -t` harus menghasilkan `Syntax OK`.
-- `tests/smoke_test.php` harus menghasilkan `PASS=21 FAIL=0`.
+- `tests/smoke_test.php` harus menghasilkan `PASS=23 FAIL=0`.
 - Akses **`http://jembar.test/`** di browser (harus tampil halaman login **JEMBAR**, bukan `Index of /`).

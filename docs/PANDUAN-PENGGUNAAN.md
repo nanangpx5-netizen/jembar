@@ -1,4 +1,4 @@
-# Petunjuk Penggunaan — JEMBAR (Drive Kegiatan LAN BPS Kabupaten Jember)
+# Petunjuk Penggunaan — JEMBAR (Jejaring Elektronik Manajemen Berkas & Arsip)
 
 Dokumen ini adalah panduan operasional bagi **Superadmin**, **Admin**, dan **Tim** untuk mengakses dan menggunakan aplikasi **JEMBAR** melalui browser di jaringan LAN / Wi-Fi kantor.
 
@@ -40,6 +40,7 @@ Agar perangkat lain di Wi-Fi LAN bisa membuka `http://jembar.test`:
 | `tim` | `tim_sosial` | Tim Kerja Statistik Sosial (`Statistik-Sosial` & `Bersama`) |
 | `tim` | `tim_pengolahan` | Tim Kerja Pengolahan dan Layanan Statistik (`Pengolahan-Layanan` & `Bersama`) |
 | `tim` | `tim_sektoral` | Tim Kerja Pembinaan & Evaluasi Statistik Sektoral (`Pembinaan-Sektoral` & `Bersama`) |
+| `tim` | `tim_zi_sakip` | Tim Kerja ZI & SAKIP (`ZI-SAKIP` & `Bersama`) |
 
 3. Setelah selesai bekerja, selalu klik **Logout** di pojok kanan atas agar sesi ditutup aman.
 

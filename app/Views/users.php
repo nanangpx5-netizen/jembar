@@ -2,7 +2,7 @@
 if (!function_exists('e')) {
     function e($v) { return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8'); }
 }
-$title = 'JEMBAR — Drive Kegiatan LAN BPS Kabupaten Jember';
+$title = 'JEMBAR — Jejaring Elektronik Manajemen Berkas & Arsip';
 $active = 'users';
 $user = isset($_SESSION['full_name']) ? (string)$_SESSION['full_name'] : (isset($_SESSION['username']) ? (string)$_SESSION['username'] : '');
 $role = isset($role) ? (string)$role : '';

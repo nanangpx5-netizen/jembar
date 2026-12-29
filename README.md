@@ -1,4 +1,4 @@
-# JEMBAR — Drive Kegiatan LAN BPS Kabupaten Jember
+# JEMBAR — Jejaring Elektronik Manajemen Berkas & Arsip
 
 Aplikasi manajemen berkas & arsip berbasis PHP Native MVC untuk jaringan LAN / Wi-Fi LAN BPS Kabupaten Jember. Semua operasi berkas melalui streaming PHP di luar web root (`D:\Drive BPS Jember`), dilindungi RBAC dan audit log.
 
@@ -27,6 +27,7 @@ Password seed **tidak ditulis di repo**. `database/seed.php` membacanya dari env
 | tim | tim_sosial | 4. Statistik Sosial & Bersama |
 | tim | tim_pengolahan | 5. Pengolahan dan Layanan Statistik & Bersama |
 | tim | tim_sektoral | 6. Pembinaan Statistik Sektoral & EPSS & Bersama |
+| tim | tim_zi_sakip | 7. Tim ZI & SAKIP & Bersama |
 
 ## Cara Menjalankan
 
@@ -80,5 +81,10 @@ Kolom pencarian di dashboard kini mencari nama berkas/folder secara rekursif di 
 - **Upload Multi-Berkas dengan Progres Nyata**: input file mendukung multi-seleksi (`multiple`). Progres unggah ditampilkan secara real-time melalui `XMLHttpRequest.upload.onprogress`, dan respons JSON untuk AJAX upload.
 - **Upload Folder (Rekursif)**: input `webkitdirectory` untuk mengunggah seluruh isi folder termasuk sub-folder. Struktur direktori dipreservasi di storage; setiap berkas divalidasi (ekstensi, ukuran, path traversal) sebelum disimpan. Endpoint `POST /upload-folder` dengan respons JSON.
 - **Rangkaian Tes Permanen**: PHPUnit 10 di `tests/` (`phpunit.xml.dist`, `tests/bootstrap.php`), mencakup `UserModelTest`, `FolderModelTest`, `FileModelTest`, dan `SecurityTest` (21 tes, 45 assertion, semua PASS). Jalankan via `vendor/bin/phpunit -c phpunit.xml.dist`.
+- **Edit Lokal Office via WebDAV + URI Handler**: tombol **Edit Lokal** pada berkas `.xlsx`/`.xls`/`.csv`/`.ods`, `.docx`/`.doc`/`.odt`/`.rtf`, dan `.pptx`/`.ppt`/`.odp` saat `can_write = 1`. Menggunakan `WebDavController` (`POST /webdav-url` + `/dav/{token}/{folder_id}/{path}`) dengan token HMAC-SHA256 berbatas waktu 4 jam, RBAC, `PathGuard`, penulisan atomik `PUT`, dan `audit_logs`. Lihat panduan di `docs/WEBDAV-EDIT-LOKAL.md`.
+- **Editor Tabel CSV In-Browser**: tombol **Edit CSV** (atau **Lihat CSV** pada mode baca-saja) pada berkas `.csv` melalui `GET /csv-read` dan `POST /csv-save` di `DriveController`. Mendukung deteksi pemisah koma (`,`) / titik koma (`;`), tambah/hapus baris & kolom, serta penyimpanan atomik dengan validasi CSRF, RBAC, `PathGuard`, dan `audit_logs`.
+- **Pratinjau Dokumen Universal (In-Browser)**: tombol **Lihat** pada setiap berkas di daftar folder melalui `DocumentPreviewService` (`GET /preview` & `GET /preview-data`), mendukung `.pdf` (inline iframe), `.jpg`/`.jpeg`/`.png` (inline gambar), `.txt`/`.rtf`, `.csv`, `.docx`, `.xlsx`, `.pptx`, `.odt`/`.ods`/`.odp`, dan daftar isi `.zip`, semuanya tanpa ketergantungan internet/CDN.
+- **Tentang Aplikasi, Pengembang & Aduan Bug (`/about`)**: menu **Tentang & Aduan** di sidebar untuk semua role, menampilkan informasi aplikasi JEMBAR, pengembang internal, formulir kirim aduan/bug (`POST /about/report`, tersimpan ke tabel `bug_reports`), serta pengelolaan status aduan (`open`/`in_progress`/`resolved`) oleh `superadmin` dan `admin`.
+- **Buku Petunjuk Pengguna (PDF Berilustrasi)**: tersedia di `docs/BUKU-PEDOMAN-PENGGUNAAN-JEMBAR.pdf` (panduan lengkap semua role, sumber HTML di `docs/BUKU-PEDOMAN-PENGGUNAAN-JEMBAR.html`, aset di `docs/assets/pedoman/`) serta **Buku Pedoman Khusus Ketua Tim / Role Tim** di `docs/BUKU-PEDOMAN-TIM-JEMBAR.pdf` (sumber HTML di `docs/BUKU-PEDOMAN-TIM-JEMBAR.html`, aset di `docs/assets/pedoman-tim/`).
 
 

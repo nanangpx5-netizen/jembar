@@ -20,10 +20,11 @@ require $root . '/config/storage.php';
 foreach (['app/Models/UserModel.php','app/Models/FolderModel.php','app/Models/FileModel.php'] as $f) {
     require $root . '/' . $f;
 }
-foreach (['app/Controllers/AuthController.php','app/Controllers/UserController.php','app/Controllers/DriveController.php','app/Controllers/BackupController.php'] as $f) {
+foreach (['app/Controllers/AuthController.php','app/Controllers/UserController.php','app/Controllers/DriveController.php','app/Controllers/BackupController.php','app/Controllers/WebDavController.php','app/Controllers/AboutController.php'] as $f) {
     require $root . '/' . $f;
 }
 require $root . '/app/Services/BackupService.php';
+require $root . '/app/Services/DocumentPreviewService.php';
 
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');
@@ -141,6 +142,8 @@ $auth = new AuthController($pdo, $userModel);
 $userCtrl = new UserController($pdo, $userModel, $folderModel);
 $drive = new DriveController($pdo, $userModel, $folderModel, $fileModel);
 $backupCtrl = new BackupController($pdo, new BackupService($pdo));
+$webdavCtrl = new WebDavController($pdo, $userModel, $folderModel, $fileModel);
+$aboutCtrl = new AboutController($pdo, $userModel);
 
 switch ($route) {
     case '':
@@ -216,7 +219,35 @@ switch ($route) {
     case 'backup/delete':
         if ($method === 'POST') { $backupCtrl->delete(); } else { http_response_code(405); }
         break;
+    case 'preview':
+        if ($method === 'GET') { $drive->preview(); } else { http_response_code(405); }
+        break;
+    case 'preview-data':
+        if ($method === 'GET') { $drive->previewData(); } else { http_response_code(405); }
+        break;
+    case 'csv-read':
+        if ($method === 'GET') { $drive->csvRead(); } else { http_response_code(405); }
+        break;
+    case 'csv-save':
+        if ($method === 'POST') { $drive->csvSave(); } else { http_response_code(405); }
+        break;
+    case 'about':
+        if ($method === 'GET') { $aboutCtrl->index(); } else { http_response_code(405); }
+        break;
+    case 'about/report':
+        if ($method === 'POST') { $aboutCtrl->submitReport(); } else { http_response_code(405); }
+        break;
+    case 'about/report-status':
+        if ($method === 'POST') { $aboutCtrl->updateStatus(); } else { http_response_code(405); }
+        break;
+    case 'webdav-url':
+        if ($method === 'POST') { $webdavCtrl->issueUrl(); } else { http_response_code(405); }
+        break;
     default:
+        if (preg_match('#^dav/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/(\d+)(?:/(.*))?$#', $route, $m)) {
+            $webdavCtrl->handle($m[1], (int)$m[2], rawurldecode($m[3] ?? ''));
+            break;
+        }
         if (preg_match('#^backup/download/(.+)$#', $route, $m) && $method === 'GET') {
             $backupCtrl->download($m[1]);
             break;

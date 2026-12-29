@@ -128,6 +128,36 @@ ob_start();
   .sortable{cursor:pointer;user-select:none}
   .sortable::after{content:' ↕';font-size:.75rem;opacity:.6}
   .ellipsis-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;max-width:260px;display:inline-block;vertical-align:middle}
+  .action-group{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap}
+  .act-btn{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:6px;font-size:.8rem;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s}
+  .act-neutral{background:#f8fafc;color:#1e293b;border-color:#cbd5e1}
+  .act-neutral:hover{background:#f1f5f9;border-color:#94a3b8}
+  .act-primary{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+  .act-primary:hover{background:#dbeafe}
+  .act-more{background:#fff;color:#475569;border-color:#cbd5e1;padding:5px 8px;font-weight:700;letter-spacing:1px}
+  .act-more:hover{background:#f1f5f9;color:#0f172a}
+  .act-more-wrap{position:relative;display:inline-block}
+  .act-menu{position:absolute;right:0;top:calc(100% + 4px);min-width:170px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 10px 25px rgba(15,23,42,.12);padding:5px;z-index:60}
+  .act-menu-item{display:block;width:100%;text-align:left;background:transparent;border:none;border-radius:6px;padding:7px 10px;font-size:.82rem;font-weight:500;color:#1e293b;cursor:pointer}
+  .act-menu-item:hover{background:#f1f5f9}
+  .act-menu-item.act-danger{color:#b91c1c}
+  .act-menu-item.act-danger:hover{background:#fef2f2}
+  .act-menu-sep{height:1px;background:#e2e8f0;margin:4px 0}
+  .action-group{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap}
+  .act-btn{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:6px;font-size:.8rem;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s}
+  .act-neutral{background:#f8fafc;color:#1e293b;border-color:#cbd5e1}
+  .act-neutral:hover{background:#f1f5f9;border-color:#94a3b8}
+  .act-primary{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+  .act-primary:hover{background:#dbeafe}
+  .act-more{background:#fff;color:#475569;border-color:#cbd5e1;padding:5px 8px;font-weight:700;letter-spacing:1px}
+  .act-more:hover{background:#f1f5f9;color:#0f172a}
+  .act-more-wrap{position:relative;display:inline-block}
+  .act-menu{position:fixed;min-width:176px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 10px 25px rgba(15,23,42,.14);padding:5px;z-index:9999}
+  .act-menu-item{display:block;width:100%;text-align:left;background:transparent;border:none;border-radius:6px;padding:7px 10px;font-size:.82rem;font-weight:500;color:#1e293b;cursor:pointer}
+  .act-menu-item:hover{background:#f1f5f9}
+  .act-menu-item.act-danger{color:#b91c1c}
+  .act-menu-item.act-danger:hover{background:#fef2f2}
+  .act-menu-sep{height:1px;background:#e2e8f0;margin:4px 0}
 </style>
 <?php if ($error !== ''): ?>
   <div class="toast toast-error" role="alert"><?= e($error) ?></div>
@@ -315,18 +345,41 @@ ob_start();
                   <td style="white-space:nowrap;"><?= e(formatDriveTime($item)) ?></td>
                   <td style="white-space:nowrap;">
                     <?php if ($isDir): ?>
-                      <a href="/folder/<?= e($current_folder_id) ?>?path=<?= e(rawurlencode($itemPath)) ?>" class="btn" style="background:#f1f5f9;color:#334155;text-decoration:none;padding:4px 10px;font-size:.8rem;">Buka</a>
-                      <?php if ($can_write): ?>
-                        <button type="button" class="btn" style="background:#fff3e0;color:#9a4d00;border:1px solid #fcd34d;padding:4px 10px;font-size:.8rem;margin-left:6px;" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="1" onclick="openRenameModal(this.dataset.name, this.dataset.path, '1')">Ubah Nama</button>
-                      <?php endif; ?>
-                    <?php else: ?>
-                      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
-                        <a href="/download?folder_id=<?= e($current_folder_id) ?>&amp;path=<?= e(rawurlencode($itemPath)) ?>" class="btn" style="background:#eff6ff;color:#1d4ed8;text-decoration:none;padding:4px 10px;font-size:.8rem;">Unduh</a>
-                        <?php if ($can_delete): ?>
-                          <button type="button" class="btn btn-danger" style="padding:4px 10px;font-size:.8rem;" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="0" onclick="openDeleteModal(this.dataset.name, this.dataset.path)">Hapus</button>
-                        <?php endif; ?>
+                      <div class="action-group">
+                        <a href="/folder/<?= e($current_folder_id) ?>?path=<?= e(rawurlencode($itemPath)) ?>" class="act-btn act-primary">Buka</a>
                         <?php if ($can_write): ?>
-                          <button type="button" class="btn" style="background:#fff3e0;color:#9a4d00;border:1px solid #fcd34d;padding:4px 10px;font-size:.8rem;" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="0" onclick="openRenameModal(this.dataset.name, this.dataset.path, '0')">Ubah Nama</button>
+                          <div class="act-more-wrap">
+                            <button type="button" class="act-btn act-more" aria-label="Aksi lainnya" onclick="toggleRowMenu(event, this)">⋯</button>
+                            <div class="act-menu" hidden>
+                              <button type="button" class="act-menu-item" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="1" onclick="closeAllRowMenus(); openRenameModal(this.dataset.name, this.dataset.path, '1')">Ubah Nama</button>
+                            </div>
+                          </div>
+                        <?php endif; ?>
+                      </div>
+                    <?php else: ?>
+                      <?php $hasMore = $can_write || $can_delete || strtolower($ext) === 'csv'; ?>
+                      <div class="action-group">
+                        <button type="button" class="act-btn act-neutral" data-folder-id="<?= e($current_folder_id) ?>" data-path="<?= e($itemPath) ?>" onclick="openDocPreview(this.dataset.folderId, this.dataset.path)">Lihat</button>
+                        <a href="/download?folder_id=<?= e($current_folder_id) ?>&amp;path=<?= e(rawurlencode($itemPath)) ?>" class="act-btn act-primary">Unduh</a>
+                        <?php if ($hasMore): ?>
+                          <div class="act-more-wrap">
+                            <button type="button" class="act-btn act-more" aria-label="Aksi lainnya" onclick="toggleRowMenu(event, this)">⋯</button>
+                            <div class="act-menu" hidden>
+                              <?php if (strtolower($ext) === 'csv'): ?>
+                                <button type="button" class="act-menu-item" data-folder-id="<?= e($current_folder_id) ?>" data-path="<?= e($itemPath) ?>" onclick="closeAllRowMenus(); openCsvEditor(this.dataset.folderId, this.dataset.path)"><?= $can_write ? 'Edit CSV' : 'Lihat CSV' ?></button>
+                              <?php endif; ?>
+                              <?php if ($can_write && class_exists('WebDavController') && WebDavController::isOfficeEditable($itemName)): ?>
+                                <button type="button" class="act-menu-item" data-folder-id="<?= e($current_folder_id) ?>" data-path="<?= e($itemPath) ?>" onclick="closeAllRowMenus(); openLocalEdit(this.dataset.folderId, this.dataset.path)">Edit Lokal (Office)</button>
+                              <?php endif; ?>
+                              <?php if ($can_write): ?>
+                                <button type="button" class="act-menu-item" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="0" onclick="closeAllRowMenus(); openRenameModal(this.dataset.name, this.dataset.path, '0')">Ubah Nama</button>
+                              <?php endif; ?>
+                              <?php if ($can_delete): ?>
+                                <div class="act-menu-sep"></div>
+                                <button type="button" class="act-menu-item act-danger" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="0" onclick="closeAllRowMenus(); openDeleteModal(this.dataset.name, this.dataset.path)">Hapus</button>
+                              <?php endif; ?>
+                            </div>
+                          </div>
                         <?php endif; ?>
                       </div>
                     <?php endif; ?>
@@ -450,6 +503,47 @@ ob_start();
   </div>
 <?php endif; ?>
 
+
+  <div id="csvEditorModal" class="modal-backdrop" style="display:none;align-items:center;justify-content:center;padding:16px;">
+    <div class="modal" style="width:min(1040px,95vw);max-width:95vw;max-height:88vh;display:flex;flex-direction:column;gap:12px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h3 id="csvEditorTitle" style="margin:0;font-size:1.02rem;">Editor CSV</h3>
+          <small id="csvEditorMeta" style="color:#64748b;"></small>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <label style="font-size:.82rem;color:#475569;">Pemisah:
+            <select id="csvDelimiter" style="padding:4px 8px;border:1px solid #cbd5e1;border-radius:6px;">
+              <option value=",">Koma (,)</option>
+              <option value=";">Titik Koma (;)</option>
+            </select>
+          </label>
+          <button type="button" id="csvAddRowBtn" class="btn btn-ghost" style="padding:5px 10px;font-size:.82rem;" onclick="csvAddRow()">+ Baris</button>
+          <button type="button" id="csvAddColBtn" class="btn btn-ghost" style="padding:5px 10px;font-size:.82rem;" onclick="csvAddCol()">+ Kolom</button>
+          <button type="button" id="csvSaveBtn" class="btn btn-primary" style="padding:6px 14px;font-size:.84rem;" onclick="saveCsvEditor()">Simpan CSV</button>
+          <button type="button" class="btn btn-ghost" style="padding:6px 12px;font-size:.84rem;" onclick="closeCsvEditor()">Tutup</button>
+        </div>
+      </div>
+      <div id="csvEditorTableWrap" style="overflow:auto;border:1px solid #e2e8f0;border-radius:8px;max-height:64vh;background:#fff;"></div>
+      <div id="csvEditorStatus" style="font-size:.85rem;min-height:1.2em;"></div>
+    </div>
+  </div>
+
+  <div id="docPreviewModal" class="modal-backdrop" style="display:none;align-items:center;justify-content:center;padding:16px;">
+    <div class="modal" style="width:min(1040px,95vw);max-width:95vw;height:88vh;display:flex;flex-direction:column;gap:10px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div>
+          <h3 id="docPreviewTitle" style="margin:0;font-size:1.02rem;word-break:break-word;overflow-wrap:anywhere;">Pratinjau Dokumen</h3>
+          <small id="docPreviewMeta" style="color:#64748b;"></small>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <a id="docPreviewDownload" href="#" class="btn btn-primary" style="text-decoration:none;padding:6px 14px;font-size:.84rem;">Unduh</a>
+          <button type="button" class="btn btn-ghost" style="padding:6px 12px;font-size:.84rem;" onclick="closeDocPreview()">Tutup</button>
+        </div>
+      </div>
+      <div id="docPreviewBody" style="flex:1;overflow:auto;border:1px solid #e2e8f0;border-radius:8px;background:#f8fafc;padding:14px;"></div>
+    </div>
+  </div>
 <script>
 function getTreeCollapsedMap() {
   try { return JSON.parse(localStorage.getItem('jembar_tree_collapsed') || '{}') || {}; }
@@ -850,6 +944,436 @@ function closeRenameModal() {
   function closeFolderUploadModal() {
     document.getElementById('folderUploadModal').style.display = 'none';
   }
+
+  var csvState = { folderId: '', path: '', rows: [], canWrite: false };
+
+  function closeCsvEditor() {
+    var m = document.getElementById('csvEditorModal');
+    if (m) m.style.display = 'none';
+  }
+
+  function renderCsvTable() {
+    var wrap = document.getElementById('csvEditorTableWrap');
+    if (!wrap) return;
+    wrap.innerHTML = '';
+    var rows = csvState.rows;
+    var maxCols = rows.reduce(function (acc, r) { return Math.max(acc, r.length); }, 1);
+    var table = document.createElement('table');
+    table.style.cssText = 'width:100%;border-collapse:collapse;font-size:.85rem;';
+    var tbody = document.createElement('tbody');
+
+    rows.forEach(function (row, rIdx) {
+      var tr = document.createElement('tr');
+      if (rIdx === 0) tr.style.background = '#f8fafc';
+      var tdIdx = document.createElement('td');
+      tdIdx.style.cssText = 'padding:4px 8px;border:1px solid #e2e8f0;color:#64748b;text-align:center;width:40px;font-weight:600;';
+      tdIdx.textContent = String(rIdx + 1);
+      tr.appendChild(tdIdx);
+
+      for (var cIdx = 0; cIdx < maxCols; cIdx++) {
+        var td = document.createElement('td');
+        td.style.cssText = 'padding:2px;border:1px solid #e2e8f0;min-width:110px;';
+        var inp = document.createElement('input');
+        inp.type = 'text';
+        inp.value = (row[cIdx] !== undefined && row[cIdx] !== null) ? String(row[cIdx]) : '';
+        inp.readOnly = !csvState.canWrite;
+        inp.style.cssText = 'width:100%;border:none;padding:5px 7px;font-size:.84rem;background:transparent;' + (rIdx === 0 ? 'font-weight:600;' : '');
+        (function (ri, ci, el) {
+          el.addEventListener('input', function () {
+            while (csvState.rows[ri].length <= ci) csvState.rows[ri].push('');
+            csvState.rows[ri][ci] = el.value;
+          });
+        })(rIdx, cIdx, inp);
+        td.appendChild(inp);
+        tr.appendChild(td);
+      }
+
+      if (csvState.canWrite) {
+        var tdAct = document.createElement('td');
+        tdAct.style.cssText = 'padding:2px 6px;border:1px solid #e2e8f0;width:44px;text-align:center;';
+        var delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '×';
+        delBtn.title = 'Hapus baris';
+        delBtn.style.cssText = 'border:none;background:#fee2e2;color:#b91c1c;border-radius:4px;cursor:pointer;padding:2px 7px;font-weight:700;';
+        (function (ri) {
+          delBtn.addEventListener('click', function () {
+            if (csvState.rows.length <= 1) return;
+            csvState.rows.splice(ri, 1);
+            renderCsvTable();
+          });
+        })(rIdx);
+        tdAct.appendChild(delBtn);
+        tr.appendChild(tdAct);
+      }
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+  }
+
+  function csvAddRow() {
+    if (!csvState.canWrite) return;
+    var cols = csvState.rows.reduce(function (acc, r) { return Math.max(acc, r.length); }, 1);
+    var newRow = [];
+    for (var i = 0; i < cols; i++) newRow.push('');
+    csvState.rows.push(newRow);
+    renderCsvTable();
+  }
+
+  function csvAddCol() {
+    if (!csvState.canWrite) return;
+    csvState.rows.forEach(function (r) { r.push(''); });
+    renderCsvTable();
+  }
+
+  function openCsvEditor(folderId, filePath) {
+    var modal = document.getElementById('csvEditorModal');
+    var statusEl = document.getElementById('csvEditorStatus');
+    var titleEl = document.getElementById('csvEditorTitle');
+    var metaEl = document.getElementById('csvEditorMeta');
+    if (statusEl) { statusEl.textContent = 'Memuat CSV...'; statusEl.style.color = '#475569'; }
+    modal.style.display = 'flex';
+
+    fetch('/csv-read?folder_id=' + encodeURIComponent(folderId) + '&path=' + encodeURIComponent(filePath))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok) {
+          statusEl.style.color = '#991b1b';
+          statusEl.textContent = (data && data.error) ? data.error : 'Gagal memuat berkas CSV.';
+          return;
+        }
+        csvState = {
+          folderId: folderId,
+          path: filePath,
+          rows: Array.isArray(data.rows) ? data.rows : [['']],
+          canWrite: data.can_write === true
+        };
+        titleEl.textContent = (csvState.canWrite ? 'Edit CSV: ' : 'Lihat CSV: ') + data.name;
+        metaEl.textContent = csvState.rows.length + ' baris' + (csvState.canWrite ? '' : ' (Mode Baca Saja)');
+        document.getElementById('csvDelimiter').value = data.delimiter || ',';
+        document.getElementById('csvDelimiter').disabled = !csvState.canWrite;
+        document.getElementById('csvAddRowBtn').style.display = csvState.canWrite ? 'inline-block' : 'none';
+        document.getElementById('csvAddColBtn').style.display = csvState.canWrite ? 'inline-block' : 'none';
+        document.getElementById('csvSaveBtn').style.display = csvState.canWrite ? 'inline-block' : 'none';
+        statusEl.textContent = '';
+        renderCsvTable();
+      })
+      .catch(function () {
+        statusEl.style.color = '#991b1b';
+        statusEl.textContent = 'Gagal memuat berkas CSV.';
+      });
+  }
+
+  function saveCsvEditor() {
+    if (!csvState.canWrite) return;
+    var statusEl = document.getElementById('csvEditorStatus');
+    var saveBtn = document.getElementById('csvSaveBtn');
+    saveBtn.disabled = true;
+    statusEl.style.color = '#475569';
+    statusEl.textContent = 'Menyimpan...';
+
+    var fd = new FormData();
+    fd.append('csrf_token', <?= json_encode($csrf_token, JSON_HEX_TAG | JSON_HEX_AMP) ?>);
+    fd.append('folder_id', csvState.folderId);
+    fd.append('path', csvState.path);
+    fd.append('delimiter', document.getElementById('csvDelimiter').value || ',');
+    fd.append('rows', JSON.stringify(csvState.rows));
+
+    fetch('/csv-save', { method: 'POST', body: fd })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        saveBtn.disabled = false;
+        if (!data || !data.ok) {
+          statusEl.style.color = '#991b1b';
+          statusEl.textContent = (data && data.error) ? data.error : 'Gagal menyimpan CSV.';
+          return;
+        }
+        statusEl.style.color = '#166534';
+        statusEl.textContent = data.message || 'CSV berhasil disimpan.';
+      })
+      .catch(function () {
+        saveBtn.disabled = false;
+        statusEl.style.color = '#991b1b';
+        statusEl.textContent = 'Koneksi gagal saat menyimpan CSV.';
+      });
+  }
+
+  function showWebDavToast(msg, isError) {
+    var existing = document.getElementById('webdavToast');
+    if (existing) existing.remove();
+    var div = document.createElement('div');
+    div.id = 'webdavToast';
+    div.className = 'toast ' + (isError ? 'toast-error' : 'toast-success');
+    div.setAttribute('role', 'status');
+    div.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:9999;max-width:460px;';
+    div.textContent = msg;
+    document.body.appendChild(div);
+    setTimeout(function () { if (div && div.parentNode) div.remove(); }, 7000);
+  }
+
+  function openLocalEdit(folderId, filePath) {
+    var fd = new FormData();
+    fd.append('csrf_token', <?= json_encode($csrf_token, JSON_HEX_TAG | JSON_HEX_AMP) ?>);
+    fd.append('folder_id', folderId);
+    fd.append('path', filePath);
+    fetch('/webdav-url', { method: 'POST', body: fd })
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok || !data.uri) {
+          showWebDavToast((data && data.error) ? data.error : 'Gagal menyiapkan tautan Edit Lokal.', true);
+          return;
+        }
+        if (!data.is_https) {
+          showWebDavToast('Membuka di Office lokal... Jika Office gagal membuka/menyimpan, akses JEMBAR lewat https://jembar.test.', false);
+        } else {
+          showWebDavToast('Membuka berkas di aplikasi Office lokal (Ctrl+S akan tersimpan langsung ke JEMBAR).', false);
+        }
+        window.location.href = data.uri;
+      })
+      .catch(function () {
+        showWebDavToast('Gagal terhubung ke server untuk membuka Edit Lokal.', true);
+      });
+  }
+
+  function closeDocPreview() {
+    var m = document.getElementById('docPreviewModal');
+    var b = document.getElementById('docPreviewBody');
+    if (b) b.innerHTML = '';
+    if (m) m.style.display = 'none';
+  }
+
+  function fmtPreviewBytes(n) {
+    if (!n || n < 1024) return (n || 0) + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+    return (n / 1048576).toFixed(1) + ' MB';
+  }
+
+  function openDocPreview(folderId, filePath) {
+    var modal = document.getElementById('docPreviewModal');
+    var titleEl = document.getElementById('docPreviewTitle');
+    var metaEl = document.getElementById('docPreviewMeta');
+    var bodyEl = document.getElementById('docPreviewBody');
+    var dlEl = document.getElementById('docPreviewDownload');
+
+    titleEl.textContent = 'Pratinjau: ' + filePath.split('/').pop();
+    metaEl.textContent = 'Memuat pratinjau...';
+    bodyEl.innerHTML = '';
+    dlEl.href = '/download?folder_id=' + encodeURIComponent(folderId) + '&path=' + encodeURIComponent(filePath);
+    modal.style.display = 'flex';
+
+    fetch('/preview-data?folder_id=' + encodeURIComponent(folderId) + '&path=' + encodeURIComponent(filePath))
+      .then(function (r) { return r.json(); })
+      .then(function (data) {
+        if (!data || !data.ok) {
+          metaEl.textContent = 'Gagal memuat';
+          var errP = document.createElement('p');
+          errP.style.color = '#991b1b';
+          errP.textContent = (data && data.error) ? data.error : 'Berkas tidak dapat dipratinjau.';
+          bodyEl.appendChild(errP);
+          return;
+        }
+        titleEl.textContent = 'Pratinjau: ' + (data.name || '');
+        metaEl.textContent = String((data.ext || '').toUpperCase()) + ' • ' + fmtPreviewBytes(data.size || 0);
+
+        if (data.kind === 'pdf') {
+          var ifr = document.createElement('iframe');
+          ifr.src = '/preview?folder_id=' + encodeURIComponent(folderId) + '&path=' + encodeURIComponent(filePath);
+          ifr.style.cssText = 'width:100%;height:100%;min-height:520px;border:none;border-radius:6px;background:#fff;';
+          bodyEl.style.padding = '0';
+          bodyEl.appendChild(ifr);
+          return;
+        }
+
+        bodyEl.style.padding = '14px';
+        if (data.kind === 'image') {
+          bodyEl.style.textAlign = 'center';
+          var img = document.createElement('img');
+          img.src = '/preview?folder_id=' + encodeURIComponent(folderId) + '&path=' + encodeURIComponent(filePath);
+          img.alt = data.name || 'Pratinjau gambar';
+          img.style.cssText = 'max-width:100%;max-height:100%;border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.08);';
+          bodyEl.appendChild(img);
+          return;
+        }
+
+        bodyEl.style.textAlign = 'left';
+        if (data.kind === 'docx') {
+          var page = document.createElement('div');
+          page.style.cssText = 'max-width:860px;margin:0 auto;background:#fff;padding:28px 34px;border-radius:8px;border:1px solid #e2e8f0;box-shadow:0 1px 4px rgba(0,0,0,.04);color:#0f172a;line-height:1.6;font-size:.92rem;';
+          var blocks = data.blocks || [];
+          if (!blocks.length) {
+            var emp = document.createElement('p');
+            emp.textContent = '(Dokumen tidak memiliki teks yang dapat diekstrak)';
+            page.appendChild(emp);
+          }
+          blocks.forEach(function (blk) {
+            if (blk.type === 'table') {
+              var dtbl = document.createElement('table');
+              dtbl.style.cssText = 'width:100%;border-collapse:collapse;margin:14px 0;font-size:.86rem;';
+              (blk.rows || []).forEach(function (r, rIdx) {
+                var tr = document.createElement('tr');
+                if (rIdx === 0) tr.style.background = '#f8fafc';
+                (r || []).forEach(function (cellText) {
+                  var td = document.createElement(rIdx === 0 ? 'th' : 'td');
+                  td.style.cssText = 'border:1px solid #cbd5e1;padding:7px 10px;text-align:left;vertical-align:top;white-space:pre-wrap;';
+                  td.textContent = cellText || '';
+                  tr.appendChild(td);
+                });
+                dtbl.appendChild(tr);
+              });
+              page.appendChild(dtbl);
+            } else {
+              var el = document.createElement(blk.type === 'heading' ? 'h4' : 'p');
+              el.style.cssText = blk.type === 'heading'
+                ? 'margin:16px 0 8px 0;font-size:1.02rem;font-weight:700;color:#1e293b;'
+                : 'margin:0 0 10px 0;';
+              if (blk.align && blk.align !== 'justify') el.style.textAlign = blk.align;
+              (blk.runs || []).forEach(function (run) {
+                var span = document.createElement(run.bold ? 'strong' : (run.italic ? 'em' : 'span'));
+                if (run.bold && run.italic) span.style.fontStyle = 'italic';
+                span.textContent = run.text || '';
+                el.appendChild(span);
+              });
+              page.appendChild(el);
+            }
+          });
+          bodyEl.appendChild(page);
+          return;
+        }
+
+        if (data.kind === 'text') {
+          var pre = document.createElement('pre');
+          pre.style.cssText = 'margin:0;white-space:pre-wrap;word-break:break-word;font-family:inherit;font-size:.9rem;line-height:1.55;background:#fff;padding:18px;border-radius:8px;border:1px solid #e2e8f0;color:#0f172a;';
+          pre.textContent = data.text || '';
+          bodyEl.appendChild(pre);
+          if (data.truncated) {
+            var note = document.createElement('p');
+            note.style.cssText = 'color:#64748b;font-size:.82rem;margin-top:8px;';
+            note.textContent = 'Pratinjau dibatasi 512 KB pertama. Gunakan tombol Unduh untuk berkas lengkap.';
+            bodyEl.appendChild(note);
+          }
+          return;
+        }
+
+        if (data.kind === 'table') {
+          var tbl = document.createElement('table');
+          tbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:.84rem;background:#fff;';
+          (data.rows || []).forEach(function (row, idx) {
+            var tr = document.createElement('tr');
+            if (idx === 0) tr.style.background = '#f1f5f9';
+            (row || []).forEach(function (cell) {
+              var td = document.createElement(idx === 0 ? 'th' : 'td');
+              td.style.cssText = 'border:1px solid #e2e8f0;padding:6px 10px;text-align:left;';
+              td.textContent = (cell !== null && cell !== undefined) ? String(cell) : '';
+              tr.appendChild(td);
+            });
+            tbl.appendChild(tr);
+          });
+          bodyEl.appendChild(tbl);
+          return;
+        }
+
+        if (data.kind === 'slides') {
+          var slides = data.slides || [];
+          if (!slides.length) {
+            var emptyS = document.createElement('p');
+            emptyS.textContent = 'Presentasi tidak memiliki teks slide yang dapat diekstrak.';
+            bodyEl.appendChild(emptyS);
+            return;
+          }
+          slides.forEach(function (s) {
+            var card = document.createElement('div');
+            card.style.cssText = 'background:#fff;border:1px solid #e2e8f0;border-radius:8px;padding:14px 16px;margin-bottom:12px;';
+            var h = document.createElement('div');
+            h.style.cssText = 'font-weight:700;color:#1d4ed8;margin-bottom:6px;font-size:.88rem;';
+            h.textContent = 'Slide ' + s.number;
+            card.appendChild(h);
+            (s.lines || []).forEach(function (ln) {
+              var p = document.createElement('p');
+              p.style.cssText = 'margin:4px 0;font-size:.88rem;color:#0f172a;';
+              p.textContent = ln;
+              card.appendChild(p);
+            });
+            bodyEl.appendChild(card);
+          });
+          return;
+        }
+
+        if (data.kind === 'zip') {
+          var info = document.createElement('p');
+          info.style.cssText = 'margin:0 0 10px 0;font-size:.86rem;color:#475569;';
+          info.textContent = 'Total isi arsip: ' + (data.total || 0) + ' item';
+          bodyEl.appendChild(info);
+          var zTbl = document.createElement('table');
+          zTbl.style.cssText = 'width:100%;border-collapse:collapse;font-size:.84rem;background:#fff;';
+          (data.entries || []).forEach(function (ent) {
+            var tr = document.createElement('tr');
+            var td1 = document.createElement('td');
+            td1.style.cssText = 'border:1px solid #e2e8f0;padding:6px 10px;';
+            td1.textContent = ent.name || '';
+            var td2 = document.createElement('td');
+            td2.style.cssText = 'border:1px solid #e2e8f0;padding:6px 10px;width:110px;text-align:right;color:#64748b;';
+            td2.textContent = fmtPreviewBytes(ent.size || 0);
+            tr.appendChild(td1);
+            tr.appendChild(td2);
+            zTbl.appendChild(tr);
+          });
+          bodyEl.appendChild(zTbl);
+          return;
+        }
+
+        var msgP = document.createElement('p');
+        msgP.style.cssText = 'background:#fff;padding:16px;border-radius:8px;border:1px solid #e2e8f0;color:#334155;';
+        msgP.textContent = data.message || 'Pratinjau tidak tersedia untuk format berkas ini.';
+        bodyEl.appendChild(msgP);
+      })
+      .catch(function () {
+        metaEl.textContent = 'Error';
+        var p = document.createElement('p');
+        p.style.color = '#991b1b';
+        p.textContent = 'Gagal memuat pratinjau dokumen.';
+        bodyEl.appendChild(p);
+      });
+  }
+
+  function closeAllRowMenus() {
+    document.querySelectorAll('.act-menu').forEach(function (m) { m.hidden = true; });
+  }
+
+  function toggleRowMenu(ev, btn) {
+    ev.stopPropagation();
+    var menu = btn.nextElementSibling;
+    if (!menu) return;
+    var wasHidden = menu.hidden;
+    closeAllRowMenus();
+    menu.hidden = !wasHidden;
+  }
+
+  document.addEventListener('click', function () {
+    closeAllRowMenus();
+  });
+
+  function closeAllRowMenus() {
+    document.querySelectorAll('.act-menu').forEach(function (m) { m.hidden = true; });
+  }
+
+  function toggleRowMenu(ev, btn) {
+    ev.stopPropagation();
+    var menu = btn.nextElementSibling;
+    if (!menu) return;
+    var wasHidden = menu.hidden;
+    closeAllRowMenus();
+    if (wasHidden) {
+      var r = btn.getBoundingClientRect();
+      menu.style.top = (r.bottom + 4) + 'px';
+      menu.style.right = Math.max(8, window.innerWidth - r.right) + 'px';
+      menu.hidden = false;
+    }
+  }
+
+  document.addEventListener('click', function () {
+    closeAllRowMenus();
+  });
 </script>
 <?php
 $content = ob_get_clean();

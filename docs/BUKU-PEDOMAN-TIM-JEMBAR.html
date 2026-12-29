@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Buku Pedoman Ketua Tim &amp; Anggota Tim Kerja — JEMBAR BPS Kabupaten Jember</title>
+<style>
+  @page {
+    size: A4 portrait;
+    margin: 18mm 16mm 18mm 16mm;
+  }
+  @page :first {
+    margin: 0;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    color: #0f172a;
+    line-height: 1.58;
+    font-size: 10.2pt;
+    margin: 0;
+    padding: 0;
+  }
+  .cover {
+    height: 297mm;
+    width: 210mm;
+    background: linear-gradient(155deg, #064e3b 0%, #047857 52%, #0284c7 100%);
+    color: #ffffff;
+    padding: 28mm 22mm 22mm 22mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    page-break-after: always;
+  }
+  .cover-badge {
+    display: inline-block;
+    background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.30);
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 9.5pt;
+    font-weight: 600;
+    letter-spacing: 0.6px;
+    text-transform: uppercase;
+  }
+  .cover h1 {
+    font-size: 28pt;
+    line-height: 1.18;
+    margin: 18px 0 12px 0;
+    font-weight: 800;
+    letter-spacing: -0.4px;
+  }
+  .cover-sub {
+    font-size: 13.5pt;
+    line-height: 1.45;
+    color: #ecfdf5;
+    max-width: 155mm;
+    margin: 0 0 24px 0;
+  }
+  .cover-box {
+    background: rgba(255,255,255,0.12);
+    border: 1px solid rgba(255,255,255,0.24);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-size: 10pt;
+    line-height: 1.65;
+  }
+  .cover-footer {
+    border-top: 1px solid rgba(255,255,255,0.24);
+    padding-top: 14px;
+    font-size: 9.5pt;
+    color: #d1fae5;
+    display: flex;
+    justify-content: space-between;
+  }
+  h2.chapter {
+    font-size: 15pt;
+    color: #065f46;
+    border-bottom: 2px solid #059669;
+    padding-bottom: 6px;
+    margin: 18px 0 12px 0;
+    page-break-after: avoid;
+  }
+  h3 {
+    font-size: 11.5pt;
+    color: #0f172a;
+    margin: 14px 0 6px 0;
+    page-break-after: avoid;
+  }
+  p { margin: 0 0 9px 0; text-align: justify; }
+  ul, ol { margin: 4px 0 10px 0; padding-left: 20px; }
+  li { margin-bottom: 4px; }
+  code {
+    font-family: Consolas, "Courier New", monospace;
+    background: #f1f5f9;
+    border: 1px solid #e2e8f0;
+    padding: 1px 5px;
+    border-radius: 4px;
+    font-size: 9pt;
+    color: #0f172a;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0 14px 0;
+    font-size: 9.3pt;
+    page-break-inside: avoid;
+  }
+  th, td {
+    border: 1px solid #cbd5e1;
+    padding: 7px 9px;
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: #ecfdf5;
+    color: #065f46;
+    font-weight: 700;
+  }
+  tr:nth-child(even) td { background: #f8fafc; }
+  .tip, .warn {
+    border-radius: 8px;
+    padding: 10px 14px;
+    margin: 10px 0 14px 0;
+    font-size: 9.5pt;
+    page-break-inside: avoid;
+  }
+  .tip {
+    background: #f0fdf4;
+    border-left: 4px solid #16a34a;
+    color: #14532d;
+  }
+  .warn {
+    background: #fffbeb;
+    border-left: 4px solid #d97706;
+    color: #78350f;
+  }
+  figure {
+    margin: 12px 0 16px 0;
+    text-align: center;
+    page-break-inside: avoid;
+  }
+  figure img {
+    max-width: 100%;
+    max-height: 112mm;
+    width: auto;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.10);
+  }
+  figcaption {
+    font-size: 8.8pt;
+    color: #475569;
+    margin-top: 6px;
+    font-style: italic;
+  }
+  .page-break { page-break-before: always; }
+  .toc-list { list-style: none; padding-left: 0; }
+  .toc-list li {
+    padding: 6px 0;
+    border-bottom: 1px dashed #cbd5e1;
+    font-weight: 600;
+    color: #1e293b;
+  }
+</style>
+</head>
+<body>
+
+<!-- SAMPUL -->
+<section class="cover">
+  <div>
+    <span class="cover-badge">BPS Kabupaten Jember &bull; Panduan Khusus Ketua Tim &amp; Tim Kerja</span>
+    <h1>BUKU PEDOMAN PENGGUNAAN JEMBAR UNTUK KETUA TIM</h1>
+    <p class="cover-sub">
+      <strong>Jejaring Elektronik Manajemen Berkas &amp; Arsip</strong><br>
+      Panduan Praktis Pengelolaan Dokumen Tim Kerja (Role Tim) di Jaringan LAN
+    </p>
+    <div class="cover-box">
+      <strong>Materi Panduan Role Tim:</strong><br>
+      &bull; Daftar Akun Tim Kerja &amp; Batasan Hak Akses Folder<br>
+      &bull; Login Pertama &amp; Mengganti Kata Sandi Pribadi<br>
+      &bull; Dashboard Tim &amp; Pencarian Berkas Cepat<br>
+      &bull; Unggah Berkas/Folder, Unduh, Ubah Nama &amp; Pemulihan Sampah<br>
+      &bull; Pratinjau Dokumen, Editor CSV, Edit Lokal Office &amp; Aduan Bug
+    </div>
+  </div>
+  <div class="cover-footer">
+    <span>Tim Pengolahan dan Layanan Statistik (IT) &mdash; BPS Kabupaten Jember</span>
+    <span>Edisi Ketua Tim &bull; Desember 2026</span>
+  </div>
+</section>
+
+<!-- DAFTAR ISI -->
+<h2 class="chapter">Daftar Isi</h2>
+<ul class="toc-list">
+  <li>Bab 1. Mengenal Hak Akses Ketua Tim (Role Tim)</li>
+  <li>Bab 2. Masuk Aplikasi dan Mengganti Kata Sandi</li>
+  <li>Bab 3. Dashboard Tim Kerja dan Pencarian Berkas</li>
+  <li>Bab 4. Mengelola Berkas, Unggah, dan Menu Aksi</li>
+  <li>Bab 5. Pratinjau Dokumen, Editor CSV, dan Edit Lokal Office</li>
+  <li>Bab 6. Memulihkan Berkas dari Folder Hapus (Trash)</li>
+  <li>Bab 7. Mengirim Aduan Bug dan Tanya Jawab (FAQ)</li>
+</ul>
+
+<div class="tip">
+  <strong>Catatan Kepatuhan Data (UU No. 16 Tahun 1997 tentang Statistik):</strong><br>
+  Seluruh berkas yang diunggah ke JEMBAR tersimpan di server lokal (LAN) BPS Kabupaten Jember dan tidak pernah dikirim ke internet. Pastikan Anda hanya mengunggah dokumen kerja resmi dan tidak mengunggah data mikro rahasia responden.
+</div>
+
+<!-- BAB 1 -->
+<h2 class="chapter">Bab 1. Mengenal Hak Akses Ketua Tim (Role Tim)</h2>
+<p>
+  Sebagai <strong>Ketua Tim</strong> atau anggota Tim Kerja (role <code>tim</code>), akun Anda dirancang khusus untuk mengelola dokumen tim kerja Anda sendiri dan berkolaborasi melalui <strong>Folder Bersama</strong>. Akun Tim tidak menampilkan menu administrasi sistem (<em>Kelola Pengguna</em> maupun <em>Backup &amp; Restore</em>) agar antarmuka tetap ringkas dan aman.
+</p>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:22%;">Akun Tim</th>
+      <th style="width:44%;">Folder Tim Kerja (Akses Penuh)</th>
+      <th style="width:34%;">Folder Bersama</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><td><code>tim_umum</code></td><td>1. Umum (Baca, Tulis, Hapus)</td><td>Baca &amp; Tulis</td></tr>
+    <tr><td><code>tim_produksi</code></td><td>2. Statistik Produksi (Baca, Tulis, Hapus)</td><td>Baca &amp; Tulis</td></tr>
+    <tr><td><code>tim_distribusi</code></td><td>3. Statistik Distribusi (Baca, Tulis, Hapus)</td><td>Baca &amp; Tulis</td></tr>
+    <tr><td><code>tim_sosial</code></td><td>4. Statistik Sosial (Baca, Tulis, Hapus)</td><td>Baca &amp; Tulis</td></tr>
+    <tr><td><code>tim_pengolahan</code></td><td>5. Pengolahan dan Layanan Statistik (Baca, Tulis, Hapus)</td><td>Baca &amp; Tulis</td></tr>
+    <tr><td><code>tim_sektoral</code></td><td>6. Pembinaan Statistik Sektoral &amp; EPSS (Baca, Tulis, Hapus)</td><td>Baca &amp; Tulis</td></tr>
+    <tr><td><code>tim_zi_sakip</code></td><td>7. Tim ZI &amp; SAKIP (Baca, Tulis, Hapus)</td><td>Baca &amp; Tulis</td></tr>
+  </tbody>
+</table>
+
+<!-- BAB 2 -->
+<div class="page-break"></div>
+<h2 class="chapter">Bab 2. Masuk Aplikasi dan Mengganti Kata Sandi</h2>
+<p>
+  Buka browser Chrome atau Edge pada komputer jaringan LAN kantor, lalu akses <code>http://jembar.test</code> (atau <code>https://jembar.test</code> bila menggunakan fitur Edit Lokal MS Office).
+</p>
+<ol>
+  <li>Masukkan <strong>Username</strong> tim Anda dan <strong>Password</strong> awal dari Administrator, lalu klik <strong>Masuk</strong>.</li>
+  <li>Pada login pertama, sistem akan meminta Anda mengganti kata sandi melalui menu <strong>Ganti Password</strong>.</li>
+  <li>Masukkan kata sandi lama, kata sandi baru (minimal 10 karakter, kombinasikan huruf besar, kecil, dan angka), serta konfirmasi kata sandi baru, lalu klik <strong>Simpan Password</strong>.</li>
+</ol>
+<figure>
+  <img src="assets/pedoman-tim/01-login.png" alt="Halaman Login JEMBAR">
+  <figcaption>Gambar 2.1 Halaman masuk (Login) JEMBAR.</figcaption>
+</figure>
+<figure>
+  <img src="assets/pedoman-tim/06-tim-password.png" alt="Halaman Ganti Password Role Tim">
+  <figcaption>Gambar 2.2 Halaman Ganti Password pada akun Tim Kerja.</figcaption>
+</figure>
+
+<!-- BAB 3 -->
+<div class="page-break"></div>
+<h2 class="chapter">Bab 3. Dashboard Tim Kerja dan Pencarian Berkas</h2>
+<p>
+  Setelah masuk, halaman <strong>Dashboard</strong> menampilkan hanya folder yang menjadi hak akses tim Anda (folder Tim Kerja Anda dan <strong>Folder Bersama</strong>). Menu di sidebar kiri juga ringkas: <em>Dashboard</em>, <em>Ganti Password</em>, <em>Folder Hapus</em>, dan <em>Tentang &amp; Aduan</em>.
+</p>
+<ul>
+  <li><strong>Kartu Folder</strong>: klik kartu folder untuk membuka direktori dan melihat daftar berkas di dalamnya.</li>
+  <li><strong>Kolom Pencarian Global</strong>: ketik sebagian nama berkas untuk langsung melompat ke dokumen di folder Anda maupun Folder Bersama.</li>
+</ul>
+<figure>
+  <img src="assets/pedoman-tim/02-tim-dashboard.png" alt="Dashboard Role Tim">
+  <figcaption>Gambar 3.1 Tampilan Dashboard khusus akun Tim (hanya menampilkan folder yang diizinkan).</figcaption>
+</figure>
+<div class="warn">
+  <strong>Batasan Lintas Tim:</strong> Jika Anda mencoba membuka tautan folder milik Tim Kerja lain yang tidak diberikan izin, sistem akan menolak akses secara otomatis (<code>403 Forbidden</code>) dan mencatatnya di log audit.
+</div>
+
+<!-- BAB 4 -->
+<div class="page-break"></div>
+<h2 class="chapter">Bab 4. Mengelola Berkas, Unggah, dan Menu Aksi</h2>
+<p>
+  Di dalam folder tim Anda, tersedia <strong>Pohon Struktur Folder</strong> di sisi kiri dan tabel daftar berkas di sisi kanan.
+</p>
+<h3>4.1 Membuat Sub-Folder dan Mengunggah Berkas</h3>
+<p>Klik tombol biru <strong>+ Baru &#9662;</strong> di kanan atas tabel untuk:</p>
+<ul>
+  <li><strong>Buat Folder Baru</strong>: mengelompokkan berkas berdasarkan kegiatan, bulan, atau tahun.</li>
+  <li><strong>Upload Berkas</strong>: mengunggah satu atau banyak berkas sekaligus (maks. 25 MB per berkas) dengan tampilan progres pengunggahan.</li>
+  <li><strong>Upload Folder</strong>: mengunggah seluruh isi folder dari komputer beserta sub-foldernya.</li>
+</ul>
+<h3>4.2 Tombol Aksi pada Setiap Berkas</h3>
+<ul>
+  <li><strong>Lihat</strong>: membuka pratinjau isi dokumen langsung di browser.</li>
+  <li><strong>Unduh</strong>: mengunduh berkas ke komputer Anda.</li>
+  <li><strong>&#8943; (Aksi Lainnya)</strong>: berisi pilihan <em>Edit CSV</em> (untuk berkas CSV), <em>Edit Lokal (Office)</em>, <em>Ubah Nama</em>, dan <em>Hapus</em> (bila folder memiliki izin hapus).</li>
+</ul>
+<figure>
+  <img src="assets/pedoman-tim/03-tim-folder.png" alt="Tampilan Folder Role Tim">
+  <figcaption>Gambar 4.1 Tampilan folder Tim Kerja dengan menu aksi (&hellip;) terbuka pada berkas CSV.</figcaption>
+</figure>
+
+<!-- BAB 5 -->
+<div class="page-break"></div>
+<h2 class="chapter">Bab 5. Pratinjau Dokumen, Editor CSV, dan Edit Lokal Office</h2>
+<h3>5.1 Membaca Dokumen Langsung (Tombol Lihat)</h3>
+<p>
+  Tanpa perlu mengunduh atau membuka aplikasi lain, klik <strong>Lihat</strong> untuk meninjau berkas <code>.pdf</code>, gambar (<code>.jpg/.png</code>), dokumen Word (<code>.docx</code>), Excel (<code>.xlsx</code>), PowerPoint (<code>.pptx</code>), teks (<code>.txt/.rtf</code>), <code>.csv</code>, maupun daftar isi arsip <code>.zip</code>.
+</p>
+<figure>
+  <img src="assets/pedoman-tim/04-preview-docx.png" alt="Pratinjau Dokumen DOCX">
+  <figcaption>Gambar 5.1 Contoh tampilan pratinjau berkas Word (.docx) langsung di browser.</figcaption>
+</figure>
+
+<h3>5.2 Mengedit Berkas CSV &amp; Edit Lokal di MS Office</h3>
+<ul>
+  <li><strong>Edit CSV di Browser</strong>: klik <strong>&#8943; &rarr; Edit CSV</strong> untuk mengubah isi tabel, menambah baris/kolom, lalu klik <strong>Simpan CSV</strong>.</li>
+  <li><strong>Edit Lokal (Office)</strong>: klik <strong>&#8943; &rarr; Edit Lokal (Office)</strong> pada berkas <code>.docx</code>/<code>.xlsx</code>/<code>.pptx</code>/<code>.csv</code> untuk membukanya langsung di Microsoft Word/Excel/PowerPoint. Tekan <strong>Ctrl+S</strong> untuk menyimpan balik ke JEMBAR (pastikan mengakses lewat <code>https://jembar.test</code>).</li>
+</ul>
+<figure>
+  <img src="assets/pedoman-tim/05-editor-csv.png" alt="Editor CSV In-Browser">
+  <figcaption>Gambar 5.2 Tampilan Editor Tabel CSV langsung di browser.</figcaption>
+</figure>
+
+<!-- BAB 6 -->
+<div class="page-break"></div>
+<h2 class="chapter">Bab 6. Memulihkan Berkas dari Folder Hapus (Trash)</h2>
+<p>
+  Saat Anda menghapus berkas dari folder tim, berkas tersebut tidak langsung hilang permanen melainkan dipindahkan sementara ke <strong>Folder Hapus (Trash)</strong>.
+</p>
+<ol>
+  <li>Klik menu <strong>Folder Hapus</strong> pada sidebar kiri.</li>
+  <li>Cari berkas yang terhapus berdasarkan nama atau folder asalnya, lalu klik tombol <strong>Pulihkan</strong> untuk mengembalikannya ke lokasi semula.</li>
+</ol>
+<figure>
+  <img src="assets/pedoman-tim/07-tim-trash.png" alt="Folder Hapus Role Tim">
+  <figcaption>Gambar 6.1 Tampilan menu Folder Hapus (Trash) pada akun Tim Kerja.</figcaption>
+</figure>
+
+<!-- BAB 7 -->
+<h2 class="chapter">Bab 7. Mengirim Aduan Bug dan Tanya Jawab (FAQ)</h2>
+<p>
+  Jika Anda menemukan kendala teknis, error saat mengunggah/pratinjau berkas, atau membutuhkan penambahan hak akses folder, buka menu <strong>Tentang &amp; Aduan</strong> di sidebar kiri, isi formulir aduan, dan klik <strong>Kirim Aduan</strong>. Status penanganan dari Administrator dapat dipantau langsung di tabel riwayat di bawah formulir.
+</p>
+<figure>
+  <img src="assets/pedoman-tim/08-tim-about.png" alt="Tentang dan Aduan Role Tim">
+  <figcaption>Gambar 7.1 Halaman Tentang &amp; Aduan untuk mengirim laporan kendala atau saran fitur.</figcaption>
+</figure>
+
+<table>
+  <thead>
+    <tr>
+      <th style="width:36%;">Kendala Umum</th>
+      <th style="width:64%;">Solusi Cepat Ketua Tim</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Tombol Hapus tidak muncul di Folder Bersama</td>
+      <td>Secara bawaan, Folder Bersama hanya diberi izin Baca &amp; Tulis untuk semua tim agar berkas bersama tidak terhapus oleh tim lain.</td>
+    </tr>
+    <tr>
+      <td>Gagal unggah berkas</td>
+      <td>Pastikan ukuran berkas &le; 25 MB dan formatnya termasuk ekstensi resmi (<code>pdf</code>, <code>docx</code>, <code>xlsx</code>, <code>pptx</code>, <code>csv</code>, <code>txt</code>, <code>zip</code>, <code>jpg/png</code>).</td>
+    </tr>
+    <tr>
+      <td>Lupa kata sandi akun tim</td>
+      <td>Hubungi Administrator JEMBAR untuk melakukan reset kata sandi akun tim Anda.</td>
+    </tr>
+  </tbody>
+</table>
+
+</body>
+</html>

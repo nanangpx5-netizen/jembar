@@ -1,10 +1,10 @@
-# AGENTS.md — JEMBAR (Drive Kegiatan LAN BPS Kabupaten Jember)
+# AGENTS.md — JEMBAR (Jejaring Elektronik Manajemen Berkas & Arsip)
 
 Dokumen ini adalah kontrak arsitektur dan keamanan utama untuk seluruh AI agent dan developer yang bekerja di repositori `C:\laragon\www\drive-kantor`.
 
 ## 1. Identitas & Kepatuhan Institusi
 - **Nama Aplikasi**: **JEMBAR** (*Jejaring Elektronik Manajemen Berkas & Arsip*)
-- **Judul Resmi UI**: `"JEMBAR — Drive Kegiatan LAN BPS Kabupaten Jember"`
+- **Judul Resmi UI**: `"JEMBAR — Jejaring Elektronik Manajemen Berkas & Arsip"`
 - **Lingkungan**: PHP Native MVC (tanpa framework eksternal berat) + MySQL (`utf8mb4` / `utf8mb4_0900_ai_ci`) pada Laragon Windows, diakses melalui browser di jaringan LAN / Wi-Fi LAN (IP statis / DHCP reservation).
 - **Kepatuhan**:
   - Menjaga netralitas institusi BPS Kabupaten Jember.
@@ -37,7 +37,7 @@ C:\laragon\www\drive-kantor\
 
 ## 3. Aturan Penyimpanan Fisik (Storage Outside Web Root)
 - **Lokasi Penyimpanan Fisik**: `D:\Drive BPS Jember`
-- **Subfolder Resmi (6 Tim Kerja BPS Jember + Bersama & Arsip)**: `Umum`, `Statistik-Produksi`, `Statistik-Distribusi`, `Statistik-Sosial`, `Pengolahan-Layanan`, `Pembinaan-Sektoral`, `Bersama`, `_arsip_2026`.
+- **Subfolder Resmi (7 Tim Kerja BPS Jember + Bersama & Arsip)**: `Umum`, `Statistik-Produksi`, `Statistik-Distribusi`, `Statistik-Sosial`, `Pengolahan-Layanan`, `Pembinaan-Sektoral`, `ZI-SAKIP`, `Bersama`, `_arsip_2026`.
 - **Wajib Quoting & Normalisasi Slash**:
   - Di terminal/PowerShell/konfigurasi Windows, path dengan spasi WAJIB di-quote: `"D:\Drive BPS Jember"`.
   - Di PHP, seluruh path storage wajib dinormalisasi (`str_replace(['/', '\\'], DIRECTORY_SEPARATOR, ...)` atau forward slash `/` untuk perbandingan prefix) dan divalidasi dengan `realpath()` sebelum operasi I/O apa pun.

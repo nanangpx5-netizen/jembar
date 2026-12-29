@@ -27,6 +27,7 @@ $users = [
     ['username' => 'tim_sosial', 'full_name' => 'Tim Kerja Statistik Sosial', 'role' => 'tim'],
     ['username' => 'tim_pengolahan', 'full_name' => 'Tim Kerja Pengolahan dan Layanan Statistik', 'role' => 'tim'],
     ['username' => 'tim_sektoral', 'full_name' => 'Tim Kerja Pembinaan & Evaluasi Statistik Sektoral', 'role' => 'tim'],
+    ['username' => 'tim_zi_sakip', 'full_name' => 'Tim Kerja ZI & SAKIP', 'role' => 'tim'],
 ];
 
 $hasMustChange = (int)$pdo->query(
@@ -72,6 +73,7 @@ $folders = [
     ['slug' => 'statistik-sosial', 'physical_name' => 'Statistik-Sosial', 'display_name' => '4. Statistik Sosial'],
     ['slug' => 'pengolahan-layanan', 'physical_name' => 'Pengolahan-Layanan', 'display_name' => '5. Pengolahan dan Layanan Statistik'],
     ['slug' => 'pembinaan-sektoral', 'physical_name' => 'Pembinaan-Sektoral', 'display_name' => '6. Pembinaan Statistik Sektoral & EPSS'],
+    ['slug' => 'zi-sakip', 'physical_name' => 'ZI-SAKIP', 'display_name' => '7. Tim ZI & SAKIP'],
     ['slug' => 'bersama', 'physical_name' => 'Bersama', 'display_name' => 'Folder Bersama'],
     ['slug' => 'arsip-2026', 'physical_name' => '_arsip_2026', 'display_name' => 'Arsip Tahun 2026'],
     ['slug' => 'hapus', 'physical_name' => '_hapus', 'display_name' => 'Folder Hapus (Trash)'],
@@ -111,6 +113,7 @@ $perms = [
     'tim_sosial' => ['statistik-sosial' => [1, 1, 1], 'bersama' => [1, 1, 0]],
     'tim_pengolahan' => ['pengolahan-layanan' => [1, 1, 1], 'bersama' => [1, 1, 0]],
     'tim_sektoral' => ['pembinaan-sektoral' => [1, 1, 1], 'bersama' => [1, 1, 0]],
+    'tim_zi_sakip' => ['zi-sakip' => [1, 1, 1], 'bersama' => [1, 1, 0]],
 ];
 
 foreach ($perms as $uname => $folders) {

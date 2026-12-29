@@ -22,13 +22,13 @@ $pdo = jembar_db();
 
 // a) Koneksi & data
 try {
-    $cntU = (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_active = 1 AND username IN ("superadmin","admin","tim_umum","tim_produksi","tim_distribusi","tim_sosial","tim_pengolahan","tim_sektoral")')->fetchColumn();
-    check('Koneksi PDO & 8 user aktif', $cntU === 8);
-} catch (Throwable $e) { $fail++; echo "FAIL: Koneksi/8 user - " . $e->getMessage() . "\n"; }
+    $cntU = (int)$pdo->query('SELECT COUNT(*) FROM users WHERE is_active = 1 AND username IN ("superadmin","admin","tim_umum","tim_produksi","tim_distribusi","tim_sosial","tim_pengolahan","tim_sektoral","tim_zi_sakip")')->fetchColumn();
+    check('Koneksi PDO & 9 user aktif', $cntU === 9);
+} catch (Throwable $e) { $fail++; echo "FAIL: Koneksi/9 user - " . $e->getMessage() . "\n"; }
 try {
     $cntF = (int)$pdo->query('SELECT COUNT(*) FROM folders WHERE is_active = 1')->fetchColumn();
-    check('9 folder aktif', $cntF === 9);
-} catch (Throwable $e) { $fail++; echo "FAIL: 8 folder - " . $e->getMessage() . "\n"; }
+    check('10 folder aktif', $cntF === 10);
+} catch (Throwable $e) { $fail++; echo "FAIL: 10 folder - " . $e->getMessage() . "\n"; }
 
 // b) UserModel::canManageRole
 $um = new UserModel($pdo);
@@ -41,8 +41,8 @@ check('tim->tim', $um->canManageRole('tim','tim') === false);
 $fm = new FolderModel($pdo);
 function uid(PDO $pdo, string $u): int { $s=$pdo->prepare('SELECT id FROM users WHERE username=:u'); $s->execute([':u'=>$u]); return (int)$s->fetchColumn(); }
 $saId=uid($pdo,'superadmin'); $adId=uid($pdo,'admin'); $tuId=uid($pdo,'tim_umum');
-check('superadmin akses semua folder', count($fm->getAccessibleFolders($saId,'superadmin')) === 9);
-check('admin akses semua folder', count($fm->getAccessibleFolders($adId,'admin')) === 9);
+check('superadmin akses semua folder', count($fm->getAccessibleFolders($saId,'superadmin')) === 10);
+check('admin akses semua folder', count($fm->getAccessibleFolders($adId,'admin')) === 10);
 $tuFolders = $fm->getAccessibleFolders($tuId,'tim');
 $tuNames = array_column($tuFolders,'physical_name');
 check('tim_umum hanya Umum & Bersama', count($tuFolders)===2 && in_array('Umum',$tuNames,true) && in_array('Bersama',$tuNames,true) && !in_array('Statistik-Produksi',$tuNames,true));
@@ -52,6 +52,12 @@ $fProd = (int)$pdo->query("SELECT id FROM folders WHERE physical_name='Statistik
 check('tim_umum read Umum', $fm->checkPermission($tuId,'read',$fUmum,'tim') === true);
 check('tim_umum no Statistik-Produksi', $fm->checkPermission($tuId,'read',$fProd,'tim') === false);
 check('admin checkPermission semua', $fm->checkPermission($adId,'read',$fProd,'admin') === true);
+$ziSakipId = uid($pdo,'tim_zi_sakip');
+$ziSakipFolders = $fm->getAccessibleFolders($ziSakipId,'tim');
+$ziSakipNames = array_column($ziSakipFolders,'physical_name');
+check('tim_zi_sakip hanya ZI-SAKIP & Bersama', count($ziSakipFolders)===2 && in_array('ZI-SAKIP',$ziSakipNames,true) && in_array('Bersama',$ziSakipNames,true));
+$fZiSakip = (int)$pdo->query("SELECT id FROM folders WHERE physical_name='ZI-SAKIP'")->fetchColumn();
+check('tim_zi_sakip write folder sendiri', $fm->checkPermission($ziSakipId,'write',$fZiSakip,'tim') === true);
 
 // d) PathGuard
 $baseDir = jembar_resolve_folder_base('Umum');

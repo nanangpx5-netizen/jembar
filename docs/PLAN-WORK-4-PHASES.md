@@ -1,6 +1,6 @@
 # Rencana Kerja 4 Fase — JEMBAR (BPS Kabupaten Jember)
 
-Dokumen ini memandu eksekusi proyek **JEMBAR** (*Drive Kegiatan LAN BPS Kabupaten Jember*) dengan pola orkestrasi **Leader-Only 90/10** (`agent-orchestra`) agar hemat token, terisolasi per domain, dan terverifikasi.
+Dokumen ini memandu eksekusi proyek **JEMBAR** (*Jejaring Elektronik Manajemen Berkas & Arsip*) dengan pola orkestrasi **Leader-Only 90/10** (`agent-orchestra`) agar hemat token, terisolasi per domain, dan terverifikasi.
 
 ## Aturan Output Lintas-Agen (Hemat Token)
 Setiap worker (via `run-orchestra.ps1 -AllowWrite -MaxParallel 2` atau handoff IDE) **WAJIB** membatasi laporan akhirnya hanya pada:
@@ -26,7 +26,7 @@ Setiap worker (via `run-orchestra.ps1 -AllowWrite -MaxParallel 2` atau handoff I
 - **Worker 1 (`auth-rbac-backend`)** — *file eksklusif*: `app/Core/Session.php`, `app/Core/Csrf.php`, `app/Core/Router.php`, `app/Core/Controller.php`, `app/Models/AuditLog.php`, `app/Controllers/AuthController.php`, `app/Controllers/DashboardController.php`.
   - Login/logout dengan `password_verify()`, `session_regenerate_id(true)`, CSRF validation (`hash_equals()`), dan logging `login`/`login_failed`/`logout`/`denied`.
 - **Worker 2 (`auth-rbac-views`)** — *file eksklusif*: `app/Views/layouts/main.php`, `app/Views/auth/login.php`, `app/Views/dashboard/index.php`, `public/assets/css/app.css`.
-  - Terapkan branding `"JEMBAR — Drive Kegiatan LAN BPS Kabupaten Jember"`, output escaping `htmlspecialchars()`, dan form CSRF token.
+  - Terapkan branding `"JEMBAR — Jejaring Elektronik Manajemen Berkas & Arsip"`, output escaping `htmlspecialchars()`, dan form CSRF token.
 - **Verifikasi Leader**: Uji login `admin`, `tim_a`, `tim_b`; uji akses `tim_a` ke folder `Tim-B` (harus `403` + tercatat `action = 'denied'` di `audit_logs`).
 
 ## Fase 3 — Upload/Download Streaming & Audit (P0)
