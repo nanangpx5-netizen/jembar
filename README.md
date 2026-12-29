@@ -78,6 +78,7 @@ Kolom pencarian di dashboard kini mencari nama berkas/folder secara rekursif di 
 - **UI Restore dari Trash** (`/trash`): daftar semua berkas yang dipindahkan ke `D:\Drive BPS Jember\_hapus`, dengan tombol Pulihkan untuk mengembalikan berkas ke folder asal. Terdapat audit log untuk setiap aksi restore.
 - **Rename Berkas / Folder**: tombol **Ubah Nama** pada baris tabel (file dan folder) saat `can_write = 1`. Validasi path traversal, sanitasi nama, dan cegah nama duplikat.
 - **Upload Multi-Berkas dengan Progres Nyata**: input file mendukung multi-seleksi (`multiple`). Progres unggah ditampilkan secara real-time melalui `XMLHttpRequest.upload.onprogress`, dan respons JSON untuk AJAX upload.
+- **Upload Folder (Rekursif)**: input `webkitdirectory` untuk mengunggah seluruh isi folder termasuk sub-folder. Struktur direktori dipreservasi di storage; setiap berkas divalidasi (ekstensi, ukuran, path traversal) sebelum disimpan. Endpoint `POST /upload-folder` dengan respons JSON.
 - **Rangkaian Tes Permanen**: PHPUnit 10 di `tests/` (`phpunit.xml.dist`, `tests/bootstrap.php`), mencakup `UserModelTest`, `FolderModelTest`, `FileModelTest`, dan `SecurityTest` (21 tes, 45 assertion, semua PASS). Jalankan via `vendor/bin/phpunit -c phpunit.xml.dist`.
 
 

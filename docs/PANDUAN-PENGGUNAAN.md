@@ -72,6 +72,9 @@ Agar perangkat lain di Wi-Fi LAN bisa membuka `http://jembar.test`:
 ### F. Mengunggah Beberapa Berkas Sekaligus (Progres Nyata)
 - Pada form **Upload Berkas**, Anda dapat memilih lebih dari satu berkas sekaligus (multi-seleksi). Setelah klik **Upload Berkas**, bar progres menampilkan persentase pengunggahan secara real-time. Hasil upload ditampilkan sebagai notifikasi setelah selesai. Setiap berkas yang namanya sudah tersimpan akan diberi sufiks `(1)`, `(2)`, dan seterusnya.
 
+### G. Mengunggah Seluruh Folder (Rekursif)
+- Klik tombol **Upload Folder** di toolbar (di samping Upload Berkas). Pilih satu folder dari komputer; semua berkas dan sub-folder di dalamnya akan diunggah dengan struktur direktori yang sama di storage server. Setiap berkas divalidasi (format, ukuran, dan keamanan path) sebelum disimpan. Progres pengunggahan ditampilkan secara real-time.
+
 
 ### D. Manajemen Akun & Izin Folder (`superadmin` & `admin`)
 1. Klik tautan **Kelola Pengguna** di header Dashboard (`/users`).

@@ -169,6 +169,9 @@ switch ($route) {
     case 'upload':
         if ($method === 'POST') { $drive->upload(); } else { http_response_code(405); }
         break;
+    case 'upload-folder':
+        if ($method === 'POST') { $drive->uploadFolder(); } else { http_response_code(405); }
+        break;
     case 'download':
         if ($method === 'GET') { $drive->download(); } else { http_response_code(405); }
         break;

@@ -367,6 +367,161 @@ class DriveController
         ]];
     }
 
+    public function uploadFolder(): void
+    {
+        $this->requireLogin();
+        if (!verify_csrf()) {
+            http_response_code(419);
+            echo json_encode(['ok' => false, 'error' => 'CSRF invalid']);
+            return;
+        }
+        $userId = (int)$_SESSION['user_id'];
+        $role = (string)$_SESSION['role'];
+        $folderId = (int)($_POST['folder_id'] ?? 0);
+        $relative = (string)($_POST['path'] ?? $_POST['sub_path'] ?? '');
+
+        if (!$this->folderModel->checkPermission($userId, 'upload', $folderId, $role)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', null, 'Upload folder tanpa izin');
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Forbidden']);
+            return;
+        }
+        $folder = $this->folderModel->findAccessibleFolderById($folderId, $userId, $role);
+        if ($folder === null) {
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Folder tidak ditemukan']);
+            return;
+        }
+        $base = jembar_resolve_folder_base((string)$folder['physical_name']);
+        if ($base === null) {
+            http_response_code(404);
+            echo json_encode(['ok' => false, 'error' => 'Folder not found']);
+            return;
+        }
+        $target = jembar_guard_path($base, $relative);
+        if ($target === null) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', null, 'Upload folder path tidak valid');
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Path tidak valid']);
+            return;
+        }
+
+        $rawFiles = $_FILES['file'] ?? null;
+        if ($rawFiles === null || !is_array($rawFiles['name']) || count($rawFiles['name']) === 0) {
+            http_response_code(400);
+            echo json_encode(['ok' => false, 'error' => 'Tidak ada berkas yang diunggah']);
+            return;
+        }
+
+        $relativePaths = [];
+        $rawPaths = $_POST['relative_paths'] ?? '[]';
+        $decoded = json_decode($rawPaths, true);
+        if (is_array($decoded)) {
+            $relativePaths = $decoded;
+        }
+
+        $fileCount = count((array)$rawFiles['name']);
+        $uploaded = [];
+        $errors = [];
+        $dirsCreated = [];
+
+        for ($i = 0; $i < $fileCount; $i++) {
+            $error = (int)($rawFiles['error'][$i] ?? UPLOAD_ERR_NO_FILE);
+            if ($error !== UPLOAD_ERR_OK) {
+                continue;
+            }
+
+            $file = [
+                'name' => (string)($rawFiles['name'][$i] ?? ''),
+                'tmp_name' => (string)($rawFiles['tmp_name'][$i] ?? ''),
+                'size' => (int)($rawFiles['size'][$i] ?? 0),
+                'error' => $error,
+            ];
+
+            $relPath = isset($relativePaths[$i]) ? (string)$relativePaths[$i] : $file['name'];
+            $relPath = str_replace('\\', '/', $relPath);
+            $relPath = preg_replace('#^\/+#', '', $relPath);
+
+            $fileName = basename($relPath);
+            $dirPortion = dirname($relPath);
+            if ($dirPortion === '.' || $dirPortion === '') {
+                $dirPortion = '';
+            }
+
+            $result = $this->fileModel->validateUpload($file, 26214400);
+            if (!$result['ok']) {
+                $errors[] = $fileName . ': ' . (string)($result['error'] ?? 'berkas tidak valid');
+                continue;
+            }
+
+            $safeName = $this->fileModel->sanitizeFileName($fileName);
+            if ($safeName === '') {
+                $errors[] = $fileName . ': nama tidak valid';
+                continue;
+            }
+
+            if ($dirPortion !== '') {
+                $segments = preg_split('#/#', $dirPortion);
+                $safe = true;
+                foreach ($segments as $seg) {
+                    if ($seg === '..' || $seg === '.' || $seg === '') {
+                        $safe = false;
+                        break;
+                    }
+                }
+                if (!$safe) {
+                    $errors[] = $fileName . ': path tidak valid';
+                    continue;
+                }
+            }
+
+            $targetBase = rtrim($target, DIRECTORY_SEPARATOR);
+            $targetDir = $targetBase;
+            if ($dirPortion !== '') {
+                $targetDir = $targetBase . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $dirPortion);
+                $cacheKey = $dirPortion;
+                if (!isset($dirsCreated[$cacheKey])) {
+                    if (!is_dir($targetDir) && !@mkdir($targetDir, 0775, true)) {
+                        $errors[] = $fileName . ': gagal membuat direktori ' . $dirPortion;
+                        continue;
+                    }
+                    $dirsCreated[$cacheKey] = true;
+                }
+            }
+
+            $dest = $targetDir . DIRECTORY_SEPARATOR . $safeName;
+            $savedAs = $safeName;
+            if (file_exists($dest)) {
+                $stem = pathinfo($safeName, PATHINFO_FILENAME);
+                $ext = pathinfo($safeName, PATHINFO_EXTENSION);
+                $n = 1;
+                do {
+                    $savedAs = $stem . ' (' . $n . ')' . ($ext !== '' ? '.' . $ext : '');
+                    $dest = $targetDir . DIRECTORY_SEPARATOR . $savedAs;
+                    $n++;
+                } while (file_exists($dest));
+            }
+
+            if (!move_uploaded_file($file['tmp_name'], $dest)) {
+                $errors[] = $fileName . ': gagal menyimpan';
+                continue;
+            }
+
+            $fullRelPath = ($dirPortion !== '' ? $dirPortion . '/' : '') . $savedAs;
+            $uploaded[] = ['original' => $file['name'], 'saved_as' => $fullRelPath];
+            jembar_audit_log($this->pdo, $userId, $folderId, 'upload', $fullRelPath, 'Upload folder (rekursif): ' . $savedAs);
+        }
+
+        $ok = count($errors) === 0;
+        http_response_code($ok ? 200 : 207);
+        echo json_encode([
+            'ok' => $ok,
+            'uploaded' => $uploaded,
+            'errors' => $errors,
+            'message' => $ok ? 'Folder berhasil diunggah (' . count($uploaded) . ' berkas).' : (count($uploaded) > 0 ? 'Folder sebagian diunggah (' . count($uploaded) . ' berkas, ada yang gagal).' : 'Gagal mengunggah folder.'),
+        ]);
+    }
+
     public function download(): void
     {
         $this->requireLogin();

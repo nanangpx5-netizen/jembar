@@ -266,6 +266,7 @@ ob_start();
               <div id="newDriveMenu" class="new-menu-dropdown">
                 <button type="button" onclick="closeNewDriveMenu();document.getElementById('mkdirModal').style.display='flex'">📁 Folder Baru</button>
                 <button type="button" onclick="closeNewDriveMenu();document.getElementById('uploadModal').style.display='flex'">📤 Upload Berkas</button>
+                <button type="button" onclick="closeNewDriveMenu();document.getElementById('folderUploadModal').style.display='flex'">📥 Upload Folder</button>
               </div>
             </div>
           <?php endif; ?>
@@ -376,6 +377,32 @@ ob_start();
               <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
                 <button type="button" class="btn btn-ghost" onclick="closeUploadModal()">Batal</button>
                 <button type="submit" id="uploadSubmitBtn" class="btn btn-primary">Upload Berkas</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div id="folderUploadModal" class="modal-backdrop">
+          <div class="modal">
+            <h3 style="margin:0 0 12px 0;font-size:1rem;">Upload Folder</h3>
+            <p style="font-size:.88rem;color:var(--muted);margin-bottom:12px;">Pilih folder dari komputer Anda. Semua berkas dan sub-folder di dalamnya akan diunggah dengan struktur direktori yang sama.</p>
+            <form id="folderUploadForm">
+              <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>">
+              <input type="hidden" name="folder_id" value="<?= e($current_folder_id) ?>">
+              <input type="hidden" name="sub_path" value="<?= e($current_path) ?>">
+              <div class="form-group">
+                <label for="folder_upload_input">Pilih folder</label>
+                <div class="drop-zone" id="folderDropZone" onclick="document.getElementById('folder_upload_input').click()">
+                  <input type="file" id="folder_upload_input" webkitdirectory directory multiple required style="display:none;">
+                  <p style="margin:0 0 8px 0;font-size:.9rem;color:var(--muted);">Klik untuk memilih folder, atau seret folder ke sini</p>
+                  <div id="selectedFolderName" class="file-name">Belum ada folder dipilih</div>
+                </div>
+              </div>
+              <div id="folderUploadProgress" class="progress" style="display:none;"><div class="progress-bar"></div></div>
+              <div id="folderUploadResult" style="margin-top:8px;font-size:.85rem;min-height:1.2em;"></div>
+              <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+                <button type="button" class="btn btn-ghost" onclick="closeFolderUploadModal()">Batal</button>
+                <button type="button" id="folderUploadSubmitBtn" class="btn btn-primary">Upload Folder</button>
               </div>
             </form>
           </div>
@@ -697,6 +724,132 @@ function closeRenameModal() {
       });
     }
   })();
+
+  (function () {
+    var fzone = document.getElementById('folderDropZone');
+    var finput = document.getElementById('folder_upload_input');
+    var fnameEl = document.getElementById('selectedFolderName');
+    var fform = document.getElementById('folderUploadForm');
+    var fbtn = document.getElementById('folderUploadSubmitBtn');
+    var fprog = document.getElementById('folderUploadProgress');
+    var fresultEl = document.getElementById('folderUploadResult');
+    var selectedRelativePaths = [];
+
+    if (finput && fnameEl) {
+      finput.addEventListener('change', function () {
+        var files = finput.files || [];
+        if (files.length === 0) {
+          fnameEl.textContent = 'Belum ada folder dipilih';
+          selectedRelativePaths = [];
+          return;
+        }
+        selectedRelativePaths = [];
+        var topLevel = {};
+        for (var i = 0; i < files.length; i++) {
+          var rp = files[i].webkitRelativePath || files[i].name;
+          selectedRelativePaths.push(rp);
+          var top = rp.split('/')[0];
+          topLevel[top] = true;
+        }
+        var count = Object.keys(topLevel).length;
+        if (count === 1) {
+          fnameEl.textContent = Object.keys(topLevel)[0] + ' (' + files.length + ' berkas)';
+        } else {
+          fnameEl.textContent = count + ' folder (' + files.length + ' berkas)';
+        }
+      });
+    }
+    if (fzone && finput) {
+      ['dragenter', 'dragover'].forEach(function (evName) {
+        fzone.addEventListener(evName, function (e) { e.preventDefault(); fzone.style.borderColor = '#1d4ed8'; });
+      });
+      ['dragleave', 'drop'].forEach(function (evName) {
+        fzone.addEventListener(evName, function (e) { e.preventDefault(); fzone.style.borderColor = ''; });
+      });
+      fzone.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          finput.files = e.dataTransfer.files;
+          var files = e.dataTransfer.files;
+          selectedRelativePaths = [];
+          var topLevel = {};
+          for (var i = 0; i < files.length; i++) {
+            var rp = files[i].webkitRelativePath || files[i].name;
+            selectedRelativePaths.push(rp);
+            var top = rp.split('/')[0];
+            topLevel[top] = true;
+          }
+          var count = Object.keys(topLevel).length;
+          if (count === 1) {
+            fnameEl.textContent = Object.keys(topLevel)[0] + ' (' + files.length + ' berkas)';
+          } else {
+            fnameEl.textContent = count + ' folder (' + files.length + ' berkas)';
+          }
+        }
+      });
+    }
+    if (fform && fbtn) {
+      fform.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var files = finput.files || [];
+        if (files.length === 0) {
+          if (fresultEl) fresultEl.textContent = 'Pilih paling tidak satu folder.';
+          return;
+        }
+        fbtn.disabled = true;
+        fbtn.textContent = 'Mengunggah…';
+        if (fresultEl) fresultEl.textContent = '';
+        if (fprog) {
+          fprog.style.display = 'block';
+          var bar = fprog.querySelector('.progress-bar');
+          if (bar) bar.style.width = '0%';
+        }
+        var fd = new FormData(fform);
+        for (var i = 0; i < files.length; i++) {
+          fd.append('file[]', files[i]);
+        }
+        fd.append('relative_paths', JSON.stringify(selectedRelativePaths));
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/upload-folder', true);
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        xhr.upload.addEventListener('progress', function (ev) {
+          if (ev.lengthComputable) {
+            var pct = Math.round((ev.loaded / ev.total) * 100);
+            if (fprog) {
+              var bar = fprog.querySelector('.progress-bar');
+              if (bar) bar.style.width = pct + '%';
+            }
+          }
+        });
+        xhr.onload = function () {
+          var ok = false, msgs = [];
+          try { var d = JSON.parse(xhr.responseText || '{}'); ok = d.ok === true; msgs.push(d.message || ''); if (d.uploaded && d.uploaded.length) msgs.push('Terunggah: ' + d.uploaded.map(function(u){return u.saved_as;}).join(', ')); if (d.errors && d.errors.length) msgs.push('Gagal: ' + d.errors.join('; ')); } catch (err) {}
+          if (fresultEl) {
+            fresultEl.style.color = ok ? '#166534' : '#991b1b';
+            fresultEl.textContent = msgs.filter(Boolean).join(' ') || (ok ? 'Selesai.' : 'Gagal mengunggah.');
+          }
+          if (fprog) {
+            var bar = fprog.querySelector('.progress-bar');
+            if (bar) bar.style.width = ok ? '100%' : '0%';
+          }
+          fbtn.disabled = false;
+          fbtn.textContent = 'Upload Folder';
+          if (ok) {
+            setTimeout(function () { closeFolderUploadModal(); window.location.reload(); }, 800);
+          }
+        };
+        xhr.onerror = function () {
+          if (fresultEl) { fresultEl.style.color = '#991b1b'; fresultEl.textContent = 'Koneksi upload gagal.'; }
+          fbtn.disabled = false;
+          fbtn.textContent = 'Upload Folder';
+        };
+        xhr.send(fd);
+      });
+    }
+  })();
+
+  function closeFolderUploadModal() {
+    document.getElementById('folderUploadModal').style.display = 'none';
+  }
 </script>
 <?php
 $content = ob_get_clean();
