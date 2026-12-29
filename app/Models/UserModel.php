@@ -21,6 +21,29 @@ class UserModel
         return $row === false ? null : $row;
     }
 
+    /** Akun aktif saja — dipakai untuk revalidasi sesi pada setiap request. */
+    public function findActiveById(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE id = :id AND is_active = 1 LIMIT 1');
+        $stmt->execute([':id' => $id]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        return $row === false ? null : $row;
+    }
+
+    public function hasMustChangeColumn(): bool
+    {
+        static $exists = null;
+        if ($exists !== null) {
+            return $exists;
+        }
+        $stmt = $this->pdo->query(
+            "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'must_change_password'"
+        );
+        $exists = (int)$stmt->fetchColumn() > 0;
+        return $exists;
+    }
+
     public function updateLastLogin(int $id): void
     {
         $stmt = $this->pdo->prepare('UPDATE users SET last_login_at = NOW() WHERE id = :id');
@@ -44,17 +67,29 @@ class UserModel
             throw new InvalidArgumentException('Role tidak valid');
         }
         $hash = password_hash($passwordPlain, PASSWORD_BCRYPT);
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO users (username, full_name, password_hash, role, is_active) VALUES (:u, :f, :p, :r, 1)'
-        );
+        if ($this->hasMustChangeColumn()) {
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO users (username, full_name, password_hash, role, is_active, must_change_password) VALUES (:u, :f, :p, :r, 1, 0)'
+            );
+        } else {
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO users (username, full_name, password_hash, role, is_active) VALUES (:u, :f, :p, :r, 1)'
+            );
+        }
         $stmt->execute([':u' => $username, ':f' => $fullName, ':p' => $hash, ':r' => $role]);
         return (int)$this->pdo->lastInsertId();
     }
 
-    public function updatePassword(int $id, string $passwordPlain): bool
+    public function updatePassword(int $id, string $passwordPlain, bool $clearMustChange = false, bool $forceMustChange = false): bool
     {
         $hash = password_hash($passwordPlain, PASSWORD_BCRYPT);
-        $stmt = $this->pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id');
+        if ($this->hasMustChangeColumn() && $clearMustChange) {
+            $stmt = $this->pdo->prepare('UPDATE users SET password_hash = :hash, must_change_password = 0 WHERE id = :id');
+        } elseif ($this->hasMustChangeColumn() && $forceMustChange) {
+            $stmt = $this->pdo->prepare('UPDATE users SET password_hash = :hash, must_change_password = 1 WHERE id = :id');
+        } else {
+            $stmt = $this->pdo->prepare('UPDATE users SET password_hash = :hash WHERE id = :id');
+        }
         return $stmt->execute([':hash' => $hash, ':id' => $id]);
     }
 

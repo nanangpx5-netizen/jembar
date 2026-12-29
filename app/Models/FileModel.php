@@ -138,6 +138,165 @@ class FileModel
         return $build($realBase, '', 0);
     }
 
+    /**
+     * Cari nama berkas/folder secara rekursif (case-insensitive, semua kata harus cocok).
+     * Mengembalikan item dengan path relatif terhadap $baseDir.
+     */
+    public function search(string $baseDir, string $query, int $limit = 20, int $maxScan = 20000, int $maxDepth = 10, string $type = ''): array
+    {
+        $realBase = realpath($baseDir);
+        $query = trim($query);
+        if ($realBase === false || !is_dir($realBase) || is_link($realBase) || $query === '') {
+            return [];
+        }
+        $terms = preg_split('/\s+/u', mb_strtolower($query, 'UTF-8')) ?: [];
+        $terms = array_values(array_filter($terms, static fn($x) => $x !== ''));
+        if ($terms === []) {
+            return [];
+        }
+        $results = [];
+        $scanned = 0;
+        $typeExts = self::typeExtensions($type);
+        $walk = function (string $dir, string $rel, int $depth) use (&$walk, &$results, &$scanned, $terms, $limit, $maxScan, $maxDepth, $type, $typeExts): void {
+            if ($depth > $maxDepth || count($results) >= $limit * 3 || $scanned >= $maxScan) {
+                return;
+            }
+            $entries = @scandir($dir);
+            if ($entries === false) {
+                return;
+            }
+            foreach ($entries as $name) {
+                if ($name === '.' || $name === '..' || $name[0] === '.') {
+                    continue;
+                }
+                if (++$scanned > $maxScan) {
+                    return;
+                }
+                $full = $dir . DIRECTORY_SEPARATOR . $name;
+                if (is_link($full)) {
+                    continue;
+                }
+                $isDir = is_dir($full);
+                $relPath = $rel === '' ? $name : $rel . '/' . $name;
+                $lower = mb_strtolower($name, 'UTF-8');
+                $ok = true;
+                $score = 0;
+                foreach ($terms as $t) {
+                    $pos = mb_strpos($lower, $t, 0, 'UTF-8');
+                    if ($pos === false) {
+                        $ok = false;
+                        break;
+                    }
+                    $score += ($pos === 0 ? 0 : 1);
+                }
+                if ($ok && $type === 'folder' && !$isDir) { $ok = false; }
+                if ($ok && $typeExts !== null && ($isDir || !in_array(strtolower((string)pathinfo($name, PATHINFO_EXTENSION)), $typeExts, true))) { $ok = false; }
+                if ($ok) {
+                    $results[] = [
+                        'name' => $name,
+                        'path' => $relPath,
+                        'parent' => $rel,
+                        'type' => $isDir ? 'dir' : 'file',
+                        'size' => $isDir ? null : (int)@filesize($full),
+                        'mtime' => (int)@filemtime($full),
+                        'score' => $score + ($isDir ? 1 : 0) + $depth * 0.1,
+                    ];
+                }
+                if ($isDir) {
+                    $walk($full, $relPath, $depth + 1);
+                }
+            }
+        };
+        $walk($realBase, '', 0);
+        usort($results, static fn($a, $b) => [$a['score'], $a['name']] <=> [$b['score'], $b['name']]);
+        return array_slice($results, 0, $limit);
+    }
+    public static function typeExtensions(string $type): ?array
+    {
+        return match ($type) {
+            'pdf' => ['pdf'],
+            'excel' => ['xls', 'xlsx', 'xlsm', 'csv'],
+            'word' => ['doc', 'docx', 'odt', 'rtf'],
+            'ppt' => ['ppt', 'pptx'],
+            'gambar' => ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp'],
+            default => null,
+        };
+    }
+
+    /**
+     * Cari isi teks berkas PDF/TXT (butuh pdftotext untuk PDF). Teks di-cache di .jembar-index dalam storage root.
+     */
+    public function searchContent(string $baseDir, string $query, int $limit = 10, float $budgetSec = 6.0): array
+    {
+        $realBase = realpath($baseDir);
+        $query = trim($query);
+        if ($realBase === false || !is_dir($realBase) || mb_strlen($query, 'UTF-8') < 3) { return []; }
+        // Cache teks dokumen disimpan DI LUAR repo aplikasi (di dalam storage root),
+        // karena isinya sama sensitifnya dengan dokumen sumber.
+        $cacheDir = getenv('JEMBAR_SEARCH_INDEX_DIR') ?: (rtrim($this->storageRoot, '/\\') . DIRECTORY_SEPARATOR . '.jembar-index');
+        if (!is_dir($cacheDir)) { @mkdir($cacheDir, 0775, true); }
+        $this->purgeStaleIndex($cacheDir);
+        $pdftotext = $this->findPdftotext();
+        $needle = mb_strtolower($query, 'UTF-8');
+        $start = microtime(true);
+        $results = [];
+        $count = 0;
+        $it = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($realBase, FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::LEAVES_ONLY);
+        foreach ($it as $file) {
+            if (++$count > 3000 || microtime(true) - $start > $budgetSec || count($results) >= $limit) { break; }
+            if (!$file->isFile() || $file->isLink()) { continue; }
+            $ext = strtolower($file->getExtension());
+            if (!in_array($ext, ['pdf', 'txt', 'csv'], true) || $file->getSize() > 50 * 1048576) { continue; }
+            $full = $file->getPathname();
+            $key = sha1($full . '|' . $file->getMTime() . '|' . $file->getSize());
+            $cache = $cacheDir . DIRECTORY_SEPARATOR . $key . '.txt';
+            if (is_file($cache)) {
+                $text = (string)@file_get_contents($cache);
+            } else {
+                if ($ext === 'pdf') {
+                    if ($pdftotext === null) { continue; }
+                    $text = (string)shell_exec('"' . $pdftotext . '" -enc UTF-8 -l 200 ' . escapeshellarg($full) . ' - 2>NUL');
+                } else {
+                    $text = (string)@file_get_contents($full, false, null, 0, 2097152);
+                }
+                $text = trim(preg_replace('/\s+/u', ' ', $text) ?? '');
+                @file_put_contents($cache, $text);
+            }
+            if ($text === '') { continue; }
+            $pos = mb_stripos($text, $needle, 0, 'UTF-8');
+            if ($pos === false) { continue; }
+            $from = max(0, $pos - 50);
+            $snippet = ($from > 0 ? '…' : '') . mb_substr($text, $from, mb_strlen($needle, 'UTF-8') + 110, 'UTF-8') . '…';
+            $rel = ltrim(str_replace('\\', '/', substr($full, strlen($realBase))), '/');
+            $parent = dirname($rel); if ($parent === '.') { $parent = ''; }
+            $results[] = ['name' => basename($rel), 'path' => $rel, 'parent' => $parent, 'type' => 'file', 'size' => (int)$file->getSize(), 'mtime' => (int)$file->getMTime(), 'score' => 50, 'snippet' => $snippet, 'match' => 'isi'];
+        }
+        return $results;
+    }
+
+    /** Pembersihan cache indeks secara oportunistik (probabilitas 1/50 per panggilan). */
+    private function purgeStaleIndex(string $cacheDir): void
+    {
+        if (random_int(1, 50) !== 1) {
+            return;
+        }
+        $limit = time() - 30 * 86400;
+        foreach (glob($cacheDir . DIRECTORY_SEPARATOR . '*.txt') ?: [] as $old) {
+            if (is_file($old) && @filemtime($old) < $limit) {
+                @unlink($old);
+            }
+        }
+    }
+
+    private function findPdftotext(): ?string
+    {
+        foreach (['C:/laragon/bin/git/mingw64/bin/pdftotext.exe', 'C:/Program Files/Git/mingw64/bin/pdftotext.exe', 'C:/poppler/Library/bin/pdftotext.exe'] as $p) {
+            if (is_file($p)) { return $p; }
+        }
+        $w = trim((string)@shell_exec('where pdftotext 2>NUL'));
+        $first = strtok($w, "\r\n");
+        return ($first !== false && is_file($first)) ? $first : null;
+    }
     public function sanitizeFileName(string $rawName): string
     {
         $name = basename($rawName);
@@ -196,28 +355,34 @@ class FileModel
         if ($finfo) {
             finfo_close($finfo);
         }
+        // OOXML/ODF adalah container ZIP sehingga finfo dapat melaporkannya sebagai application/zip.
         $allowedMimes = [
-            'pdf' => 'application/pdf',
-            'doc' => 'application/msword',
-            'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'xls' => 'application/vnd.ms-excel',
-            'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'ppt' => 'application/vnd.ms-powerpoint',
-            'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-            'csv' => 'text/plain',
-            'txt' => 'text/plain',
-            'rtf' => 'application/rtf',
-            'odt' => 'application/vnd.oasis.opendocument.text',
-            'ods' => 'application/vnd.oasis.opendocument.spreadsheet',
-            'odp' => 'application/vnd.oasis.opendocument.presentation',
-            'zip' => 'application/zip',
-            'jpg' => 'image/jpeg',
-            'jpeg' => 'image/jpeg',
-            'png' => 'image/png',
+            'pdf' => ['application/pdf'],
+            'doc' => ['application/msword'],
+            'docx' => ['application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/zip'],
+            'xls' => ['application/vnd.ms-excel'],
+            'xlsx' => ['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'application/zip'],
+            'ppt' => ['application/vnd.ms-powerpoint'],
+            'pptx' => ['application/vnd.openxmlformats-officedocument.presentationml.presentation', 'application/zip'],
+            'csv' => ['text/plain', 'text/csv', 'application/csv'],
+            'txt' => ['text/plain'],
+            'rtf' => ['application/rtf', 'text/rtf', 'text/plain'],
+            'odt' => ['application/vnd.oasis.opendocument.text', 'application/zip'],
+            'ods' => ['application/vnd.oasis.opendocument.spreadsheet', 'application/zip'],
+            'odp' => ['application/vnd.oasis.opendocument.presentation', 'application/zip'],
+            'zip' => ['application/zip'],
+            'jpg' => ['image/jpeg'],
+            'jpeg' => ['image/jpeg'],
+            'png' => ['image/png'],
         ];
         $ext = strtolower(pathinfo($safe, PATHINFO_EXTENSION));
-        if (isset($allowedMimes[$ext]) && $mime !== '' && $mime !== $allowedMimes[$ext] && stripos($mime, 'octet-stream') === false) {
-            return ['ok' => false, 'error' => 'MIME tidak sesuai', 'safe_name' => '', 'mime' => $mime];
+        if (isset($allowedMimes[$ext]) && $mime !== '' && !in_array($mime, $allowedMimes[$ext], true)) {
+            // application/octet-stream hanya ditoleransi untuk format Office lawas
+            // (doc/xls/ppt) yang memang biner dan sering tidak terdeteksi finfo dengan tepat.
+            $isLegacyOffice = in_array($ext, ['doc', 'xls', 'ppt'], true);
+            if (!($isLegacyOffice && stripos($mime, 'octet-stream') !== false)) {
+                return ['ok' => false, 'error' => 'MIME tidak sesuai', 'safe_name' => '', 'mime' => $mime];
+            }
         }
         return ['ok' => true, 'error' => '', 'safe_name' => $safe, 'mime' => $mime];
     }

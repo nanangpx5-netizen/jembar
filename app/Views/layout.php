@@ -15,6 +15,8 @@ if (isset($breadcrumb) && $breadcrumb !== '') {
     $breadcrumbText = 'Dashboard';
 } elseif ($active === 'users') {
     $breadcrumbText = 'Manajemen Pengguna';
+} elseif ($active === 'account') {
+    $breadcrumbText = 'Ganti Password';
 }
 $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'jembar.test';
 ?>
@@ -24,7 +26,13 @@ $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'jembar.test';
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title><?= e($title) ?></title>
-<link rel="stylesheet" href="/assets/jembar.css">
+<link rel="stylesheet" href="/assets/jembar.css?v=<?= (int) @filemtime(__DIR__ . '/../../public/assets/jembar.css') ?>">
+<style>
+@media (max-width: 768px) {
+  .topbar .host-indicator { display: none; }
+  .topbar .topbar-title { font-size: 1rem; }
+}
+</style>
 </head>
 <body>
 <div class="app-shell">
@@ -33,9 +41,14 @@ $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'jembar.test';
     <div class="brand">JEMBAR — Drive Kegiatan LAN BPS Kabupaten Jember</div>
     <nav>
       <a href="/dashboard" class="<?= $active === 'dashboard' ? 'active' : '' ?>">Dashboard</a>
+      <a href="/account/password" class="<?= $active === 'account' ? 'active' : '' ?>">Ganti Password</a>
       <?php if ($showUsers): ?>
         <a href="/users" class="<?= $active === 'users' ? 'active' : '' ?>">Kelola Pengguna</a>
       <?php endif; ?>
+      <?php if ($role === 'superadmin'): ?>
+        <a href="/backup" class="<?= $active === 'backup' ? 'active' : '' ?>">Backup &amp; Restore</a>
+      <?php endif; ?>
+      <a href="/trash" class="<?= $active === 'trash' ? 'active' : '' ?>">Folder Hapus</a>
     </nav>
     <div class="status">LAN Aktif (<?= e($host) ?>)</div>
     <div style="margin-top:auto;">
@@ -46,10 +59,11 @@ $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'jembar.test';
       </form>
     </div>
   </aside>
+  <div class="sidebar-overlay" style="position:fixed;display:none;" onclick="document.querySelector('.sidebar').classList.remove('open'); document.querySelector('.sidebar-overlay').classList.add('hidden')"></div>
   <div>
 <header class="topbar">
   <div class="topbar-meta">
-    <button type="button" class="btn mobile-menu-btn" onclick="toggleJembarSidebar()" title="Tampilkan/Sembunyikan Sidebar">☰ Menu</button>
+    <button type="button" class="btn mobile-menu-btn" title="Tampilkan/Sembunyikan Sidebar">☰ Menu</button>
     <strong class="topbar-title"><?= e($title) ?></strong>
   </div>
   <div class="topbar-actions">
@@ -67,23 +81,53 @@ $host = isset($_SERVER['HTTP_HOST']) ? $_SERVER['HTTP_HOST'] : 'jembar.test';
   </div>
 </div>
 <script>
-(function () {
-  var shell = document.querySelector('.app-shell');
-  if (shell && window.innerWidth > 768 && localStorage.getItem('jembar_sidebar_collapsed') === '1') {
-    shell.classList.add('sidebar-collapsed');
-  }
-})();
-function toggleJembarSidebar() {
+document.addEventListener('DOMContentLoaded', function() {
   var shell = document.querySelector('.app-shell');
   var sidebar = document.querySelector('.sidebar');
-  if (!shell || !sidebar) return;
-  if (window.innerWidth <= 768) {
-    sidebar.classList.toggle('open');
-  } else {
-    shell.classList.toggle('sidebar-collapsed');
-    localStorage.setItem('jembar_sidebar_collapsed', shell.classList.contains('sidebar-collapsed') ? '1' : '0');
+  var overlay = document.querySelector('.sidebar-overlay');
+  var mobileMenuBtn = document.querySelector('.mobile-menu-btn');
+
+  function toggleSidebar() {
+    if (!shell || !sidebar) return;
+    if (window.innerWidth <= 768) {
+      sidebar.classList.toggle('open');
+      if (overlay) {
+        if (sidebar.classList.contains('open')) {
+          overlay.classList.remove('hidden');
+        } else {
+          overlay.classList.add('hidden');
+        }
+      }
+    } else {
+      shell.classList.toggle('sidebar-collapsed');
+      localStorage.setItem('jembar_sidebar_collapsed', shell.classList.contains('sidebar-collapsed') ? '1' : '0');
+    }
   }
-}
+
+  if (mobileMenuBtn) {
+    mobileMenuBtn.addEventListener('click', toggleSidebar);
+  }
+
+  if (overlay) {
+    overlay.addEventListener('click', function() {
+      sidebar.classList.remove('open');
+      overlay.classList.add('hidden');
+    });
+  }
+
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape' && sidebar && sidebar.classList.contains('open')) {
+      sidebar.classList.remove('open');
+      if (overlay) overlay.classList.add('hidden');
+    }
+  });
+
+  (function () {
+    if (shell && window.innerWidth > 768 && localStorage.getItem('jembar_sidebar_collapsed') === '1') {
+      shell.classList.add('sidebar-collapsed');
+    }
+  })();
+});
 </script>
 </body>
 </html>

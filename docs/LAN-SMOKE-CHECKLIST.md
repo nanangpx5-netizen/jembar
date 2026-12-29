@@ -22,21 +22,23 @@ Checklist uji operasional lintas laptop & HP via browser Wi-Fi LAN (`http://jemb
 
 ### 3.1 Login per role (laptop + HP)
 
-- [ ] `superadmin` / `super123` — login berhasil, dashboard menampilkan seluruh folder aktif.
-- [ ] `admin` / `admin123` — login berhasil, panel Kelola Pengguna & akun `tim` tersedia.
-- [ ] `tim_umum` / `umum123` — login berhasil, hanya folder `Umum` & `Bersama` terlihat.
-- [ ] `tim_produksi` / `prod123` — hanya `Statistik-Produksi` & `Bersama`.
-- [ ] `tim_distribusi` / `dist123` — hanya `Statistik-Distribusi` & `Bersama`.
-- [ ] `tim_sosial` / `sosial123` — hanya `Statistik-Sosial` & `Bersama`.
-- [ ] `tim_pengolahan` / `olah123` — hanya `Pengolahan-Layanan` & `Bersama`.
-- [ ] `tim_sektoral` / `sektoral123` — hanya `Pembinaan-Sektoral` & `Bersama`.
+Catatan: gunakan password hasil seed (dari ENV/console seed) lalu wajib ganti saat login pertama — alur login→halaman Ganti Password harus berjalan untuk semua akun seed.
+
+- [ ] `superadmin` — login berhasil, dashboard menampilkan seluruh folder aktif.
+- [ ] `admin` — login berhasil, panel Kelola Pengguna & akun `tim` tersedia.
+- [ ] `tim_umum` — login berhasil, hanya folder `Umum` & `Bersama` terlihat.
+- [ ] `tim_produksi` — hanya `Statistik-Produksi` & `Bersama`.
+- [ ] `tim_distribusi` — hanya `Statistik-Distribusi` & `Bersama`.
+- [ ] `tim_sosial` — hanya `Statistik-Sosial` & `Bersama`.
+- [ ] `tim_pengolahan` — hanya `Pengolahan-Layanan` & `Bersama`.
+- [ ] `tim_sektoral` — hanya `Pembinaan-Sektoral` & `Bersama`.
 - [ ] Logout berhasil; sesi ditutup, kembali ke halaman login.
 
 ### 3.2 Upload, download streaming, hapus berkas
 
 - [ ] Upload berkas valid (pdf/docx/xlsx/jpg dll.) maks 25 MB di folder dengan `can_write = 1` — berhasil.
-- [ ] Download berkas melalui `FileController` streaming — header `X-Content-Type-Options: nosniff` terterapkan.
-- [ ] Hapus berkas di folder dengan `can_delete = 1` — berhasil, berkas hilang dari daftar dan disk.
+- [ ] Download berkas melalui streaming PHP — header `X-Content-Type-Options: nosniff` dan `Cache-Control: private, no-store` terterapkan.
+- [ ] Hapus berkas di folder dengan `can_delete = 1` — berhasil, berkas hilang dari daftar dan pindah ke trash `_hapus`.
 - [ ] Setiap upload/download/hapus tercatat di `audit_logs` dengan action yang sesuai.
 
 ### 3.3 Penolakan lintas folder (403) + audit `denied`

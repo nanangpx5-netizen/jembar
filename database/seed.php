@@ -15,26 +15,53 @@ if (is_file($storagePath)) {
 
 $pdo = jembar_db();
 
+// Password seed TIDAK disimpan di kode. Urutan resolusi per akun:
+// 1) ENV JEMBAR_SEED_<USERNAME>_PASSWORD (mis. JEMBAR_SEED_SUPERADMIN_PASSWORD)
+// 2) Generate acak 18 karakter dan tampilkan SATU KALI di console.
 $users = [
-    ['username' => 'superadmin', 'full_name' => 'Super Administrator JEMBAR', 'password' => 'super123', 'role' => 'superadmin'],
-    ['username' => 'admin', 'full_name' => 'Administrator JEMBAR', 'password' => 'admin123', 'role' => 'admin'],
-    ['username' => 'tim_umum', 'full_name' => 'Tim Kerja Umum', 'password' => 'umum123', 'role' => 'tim'],
-    ['username' => 'tim_produksi', 'full_name' => 'Tim Kerja Statistik Produksi', 'password' => 'prod123', 'role' => 'tim'],
-    ['username' => 'tim_distribusi', 'full_name' => 'Tim Kerja Statistik Distribusi', 'password' => 'dist123', 'role' => 'tim'],
-    ['username' => 'tim_sosial', 'full_name' => 'Tim Kerja Statistik Sosial', 'password' => 'sosial123', 'role' => 'tim'],
-    ['username' => 'tim_pengolahan', 'full_name' => 'Tim Kerja Pengolahan dan Layanan Statistik', 'password' => 'olah123', 'role' => 'tim'],
-    ['username' => 'tim_sektoral', 'full_name' => 'Tim Kerja Pembinaan & Evaluasi Statistik Sektoral', 'password' => 'sektoral123', 'role' => 'tim'],
+    ['username' => 'superadmin', 'full_name' => 'Super Administrator JEMBAR', 'role' => 'superadmin'],
+    ['username' => 'admin', 'full_name' => 'Administrator JEMBAR', 'role' => 'admin'],
+    ['username' => 'tim_umum', 'full_name' => 'Tim Kerja Umum', 'role' => 'tim'],
+    ['username' => 'tim_produksi', 'full_name' => 'Tim Kerja Statistik Produksi', 'role' => 'tim'],
+    ['username' => 'tim_distribusi', 'full_name' => 'Tim Kerja Statistik Distribusi', 'role' => 'tim'],
+    ['username' => 'tim_sosial', 'full_name' => 'Tim Kerja Statistik Sosial', 'role' => 'tim'],
+    ['username' => 'tim_pengolahan', 'full_name' => 'Tim Kerja Pengolahan dan Layanan Statistik', 'role' => 'tim'],
+    ['username' => 'tim_sektoral', 'full_name' => 'Tim Kerja Pembinaan & Evaluasi Statistik Sektoral', 'role' => 'tim'],
 ];
+
+$hasMustChange = (int)$pdo->query(
+    "SELECT COUNT(*) FROM INFORMATION_SCHEMA.COLUMNS
+     WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'users' AND COLUMN_NAME = 'must_change_password'"
+)->fetchColumn() > 0;
 
 foreach ($users as $u) {
     $stmt = $pdo->prepare('SELECT id FROM users WHERE username = :u');
     $stmt->execute([':u' => $u['username']]);
     if ($stmt->fetchColumn() === false) {
-        $hash = password_hash($u['password'], PASSWORD_BCRYPT);
-        $ins = $pdo->prepare(
-            'INSERT INTO users (username, full_name, password_hash, role, is_active) VALUES (:u, :f, :p, :r, 1)'
-        );
+        $envKey = 'JEMBAR_SEED_' . strtoupper($u['username']) . '_PASSWORD';
+        $plain = getenv($envKey);
+        $generated = false;
+        if (!is_string($plain) || strlen($plain) < 10) {
+            $plain = substr(bin2hex(random_bytes(9)), 0, 18);
+            $generated = true;
+        }
+        $hash = password_hash($plain, PASSWORD_BCRYPT);
+        if ($hasMustChange) {
+            $ins = $pdo->prepare(
+                'INSERT INTO users (username, full_name, password_hash, role, is_active, must_change_password) VALUES (:u, :f, :p, :r, 1, 1)'
+            );
+        } else {
+            $ins = $pdo->prepare(
+                'INSERT INTO users (username, full_name, password_hash, role, is_active) VALUES (:u, :f, :p, :r, 1)'
+            );
+        }
         $ins->execute([':u' => $u['username'], ':f' => $u['full_name'], ':p' => $hash, ':r' => $u['role']]);
+        if ($generated) {
+            echo "Akun baru {$u['username']} — password awal: {$plain} (WAJIB disimpan sekarang & diganti saat login pertama)\n";
+        } else {
+            echo "Akun baru {$u['username']} dibuat dari ENV {$envKey} (wajib diganti saat login pertama)\n";
+        }
+        $plain = '';
     }
 }
 

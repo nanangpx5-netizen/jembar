@@ -16,3 +16,8 @@ Desktop.ini
 *.7z
 *.sql.gz
 jembar_drive_backup.sql
+storage/backups/
+storage/index/
+vendor/
+composer.lock
+.phpunit.cache/

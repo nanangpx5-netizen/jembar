@@ -5,24 +5,28 @@ Aplikasi manajemen berkas & arsip berbasis PHP Native MVC untuk jaringan LAN / W
 ## Struktur MVC Baku
 
 ```
-app/        Controllers, Core, Models, Views, Config
-public/     DocumentRoot tunggal (index.php, .htaccess, assets)
-database/   schema.sql, seed.php
+app/        Controllers (Auth, Drive, User), Models (User, Folder, File), Views
+config/     database.php (PDO via ENV), storage.php (PathGuard + whitelist upload)
+public/     DocumentRoot tunggal (index.php front controller, .htaccess, assets)
+database/   schema.sql, seed.php, migrate_perbaikan_2026-12-29.php
 docs/       Dokumentasi & template deployment
+tests/      smoke_test.php (CLI, butuh database terisi)
 ```
 
 ## Akun Seed Awal
 
-| Role | Username | Password | Keterangan |
-|------|----------|----------|------------|
-| superadmin | superadmin | super123 | Akses penuh, manajemen akun & audit |
-| admin | admin | admin123 | Kelola folder aktif & akun tim |
-| tim | tim_umum | umum123 | 1. Umum & Bersama |
-| tim | tim_produksi | prod123 | 2. Statistik Produksi & Bersama |
-| tim | tim_distribusi | dist123 | 3. Statistik Distribusi & Bersama |
-| tim | tim_sosial | sosial123 | 4. Statistik Sosial & Bersama |
-| tim | tim_pengolahan | olah123 | 5. Pengolahan dan Layanan Statistik & Bersama |
-| tim | tim_sektoral | sektoral123 | 6. Pembinaan Statistik Sektoral & EPSS & Bersama |
+Password seed **tidak ditulis di repo**. `database/seed.php` membacanya dari env `JEMBAR_SEED_<USERNAME>_PASSWORD` (lihat `.env.example`) atau men-generate acak dan menampilkannya satu kali di console. Semua akun seed ditandai wajib ganti password saat login pertama (menu **Ganti Password**).
+
+| Role | Username | Keterangan |
+|------|----------|------------|
+| superadmin | superadmin | Akses penuh, manajemen akun & audit |
+| admin | admin | Kelola folder aktif & akun tim |
+| tim | tim_umum | 1. Umum & Bersama |
+| tim | tim_produksi | 2. Statistik Produksi & Bersama |
+| tim | tim_distribusi | 3. Statistik Distribusi & Bersama |
+| tim | tim_sosial | 4. Statistik Sosial & Bersama |
+| tim | tim_pengolahan | 5. Pengolahan dan Layanan Statistik & Bersama |
+| tim | tim_sektoral | 6. Pembinaan Statistik Sektoral & EPSS & Bersama |
 
 ## Cara Menjalankan
 
@@ -40,3 +44,40 @@ docs/       Dokumentasi & template deployment
 - [Checklist Smoke Test LAN](docs/LAN-SMOKE-CHECKLIST.md) — Uji lintas laptop & HP di Wi-Fi LAN serta rotasi password seed.
 - [SOP Backup & Retensi](docs/SOP-BACKUP-RETENSI-JEMBAR.md) — Backup 3-2-1 `"D:\Drive BPS Jember"`, checksum SHA-256, dan retensi `audit_logs`.
 - [Rencana Kerja 4 Fase](docs/PLAN-WORK-4-PHASES.md) — Fase 1–4, orkestrasi Leader-Only, catatan status eksekusi.
+
+## Pembaruan UI (29 Desember 2026)
+Perbaikan tampilan dan kemudahan penggunaan hasil orkestra (3 worker + verifikasi): topbar dan sidebar mobile dengan overlay (klik/Esc menutup), tabel tanpa overflow horizontal di 390px, breadcrumb dan toolbar disederhanakan, modal konfirmasi hapus menggantikan confirm(), upload dengan drag-and-drop dan progres, kolom nama dapat diurutkan, tombol tampil/sembunyi password di login, favicon. File: app/Views/*.php, public/assets/jembar.css, public/favicon.svg. Uji: php tests/smoke_test.php (PASS=21), uji browser desktop 1366px dan ponsel 390px.
+
+Catatan pemeriksaan ulang (29 Desember 2026): atribut onclick tombol Hapus diperbaiki (memakai data-attribute) dan zona waktu aplikasi disetel ke Asia/Jakarta di public/index.php.
+
+
+### Pencarian otomatis (29 Desember 2026)
+Kolom pencarian di dashboard kini mencari nama berkas/folder secara rekursif di semua folder yang boleh dibaca pengguna (endpoint GET /search?q=, RBAC can_read tetap berlaku, minimal 2 karakter, maks. 20 hasil). Saran muncul saat mengetik (jeda 200 ms), dapat dipilih dengan panah dan Enter; memilih berkas membuka folder induknya dan menyorot baris berkas. Kode: FileModel::search, DriveController::search, app/Views/dashboard.php.
+
+
+### Pembaruan Pencarian & UX Lanjutan (29 Desember 2026)
+- Filter tipe berkas pada dropdown pencarian (Semua, PDF, Excel, Word, PPT, Gambar, Folder) melalui parameter query type di GET /search (FileModel::search).
+- Pencarian isi teks dokumen PDF/TXT/CSV (FileModel::searchContent dengan pdftotext dan cache di `.jembar-index/` dalam storage root di luar repo).
+- Daftar Terakhir Anda unduh pada dashboard utama (DriveController::recentDownloads).
+- Pesan flash sukses/gagal (upload, hapus, mkdir, upload ditolak) serta format bulan Indonesia (Jan–Des) pada daftar berkas.
+- Uji: php -l seluruh file diubah, php tests/smoke_test.php (PASS=21, FAIL=0), dan uji browser E2E desktop.
+
+### Pengerasan Keamanan & Keselamatan Data (29 Desember 2026)
+- Kredensial seed dihapus dari repo: `database/seed.php` membaca ENV `JEMBAR_SEED_<USERNAME>_PASSWORD` atau men-generate acak (tampil satu kali); semua akun seed wajib ganti password saat login pertama (`users.must_change_password`). Database lama dimigrasi via `php database/migrate_perbaikan_2026-12-29.php`.
+- Halaman **Ganti Password** (`GET/POST /account/password`) untuk semua role; password hasil reset manager ikut ditandai wajib ganti. Kebijakan minimal 10 karakter.
+- Throttle login: 5 kegagalan dari IP+username yang sama dalam 15 menit mengunci percobaan berikutnya; username percobaan dicatat di `audit_logs.detail`.
+- Revalidasi sesi ke DB setiap request (akun nonaktif/terhapus langsung kehilangan akses), idle timeout 8 jam (`JEMBAR_SESSION_IDLE_SECONDS`), rotasi ID sesi & token CSRF setelah login/ganti password, `password_needs_rehash`.
+- Upload tidak lagi menimpa berkas se-nama (disimpan sebagai `nama (1).ext` disertai pesan), hapus berkas memindahkannya ke trash `D:\Drive BPS Jember\_hapus` (dapat dipulihkan), hasil `mkdir` dicek.
+- Audit sukses mutasi akun/izin (`user_create`, `user_update`, `user_delete`, `password_change`, `permission_update`); exception handler generik + `display_errors=0`; header unduhan RFC 5987 + `Cache-Control: private, no-store`.
+- Cache indeks pencarian isi dipindah dari repo ke `.jembar-index/` dalam storage root dengan pemusnahan cache >30 hari.
+- Uji: `php -l` seluruh file PHP, `php tests/smoke_test.php`, migrasi `database/migrate_perbaikan_2026-12-29.php`, dan uji HTTP lokal (login paksa-ganti, throttle, upload tabrakan nama, hapus ke trash).
+
+### Fitur Operasional Baru (29 Desember 2026)
+
+- **Backup & Restore** (`/backup`, role superadmin): dump MySQL database + salinan storage folder (`D:\Drive BPS Jember`) ke direktori backup di luar web root. Dapat dijalankan melalui UI atau CLI (`php scripts/backup.php`). Retensi otomatis (default 10 backup terbaru). Restore via UI atau CLI (`php scripts/restore.php <nama_backup>`).
+- **UI Restore dari Trash** (`/trash`): daftar semua berkas yang dipindahkan ke `D:\Drive BPS Jember\_hapus`, dengan tombol Pulihkan untuk mengembalikan berkas ke folder asal. Terdapat audit log untuk setiap aksi restore.
+- **Rename Berkas / Folder**: tombol **Ubah Nama** pada baris tabel (file dan folder) saat `can_write = 1`. Validasi path traversal, sanitasi nama, dan cegah nama duplikat.
+- **Upload Multi-Berkas dengan Progres Nyata**: input file mendukung multi-seleksi (`multiple`). Progres unggah ditampilkan secara real-time melalui `XMLHttpRequest.upload.onprogress`, dan respons JSON untuk AJAX upload.
+- **Rangkaian Tes Permanen**: PHPUnit 10 di `tests/` (`phpunit.xml.dist`, `tests/bootstrap.php`), mencakup `UserModelTest`, `FolderModelTest`, `FileModelTest`, dan `SecurityTest` (21 tes, 45 assertion, semua PASS). Jalankan via `vendor/bin/phpunit -c phpunit.xml.dist`.
+
+

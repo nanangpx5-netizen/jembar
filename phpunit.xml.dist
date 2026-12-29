@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/10.0/phpunit.xsd"
+         bootstrap="tests/bootstrap.php"
+         cacheDirectory=".phpunit.cache"
+         colors="false">
+  <testsuites>
+    <testsuite name="JEMBAR Test Suite">
+      <directory>tests</directory>
+    </testsuite>
+  </testsuites>
+  <php>
+    <ini name="display_errors" value="1"/>
+    <env name="JEMBAR_DB_HOST" value="127.0.0.1"/>
+    <env name="JEMBAR_DB_PORT" value="3306"/>
+    <env name="JEMBAR_DB_NAME" value="jembar_drive"/>
+    <env name="JEMBAR_DB_USER" value="root"/>
+    <env name="JEMBAR_DB_PASS" value=""/>
+    <env name="JEMBAR_STORAGE_ROOT" value="D:/Drive BPS Jember"/>
+    <env name="JEMBAR_BACKUP_ROOT" value="C:/laragon/www/drive-kantor/storage/test-backups"/>
+    <env name="JEMBAR_BACKUP_KEEP" value="5"/>
+  </php>
+</phpunit>

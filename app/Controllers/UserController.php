@@ -7,13 +7,32 @@ class UserController
 
     private function requireManager(): void
     {
-        $role = $_SESSION['role'] ?? '';
+        $user = jembar_current_user($this->pdo, $this->userModel);
+        if ($user === null) {
+            header('Location: /login');
+            exit;
+        }
+        if ((int)($user['must_change_password'] ?? 0) === 1) {
+            header('Location: /account/password');
+            exit;
+        }
+        $role = (string)$user['role'];
         if (!in_array($role, ['superadmin','admin'], true)) {
-            jembar_audit_log($this->pdo, (int)($_SESSION['user_id'] ?? 0) ?: null, null, 'denied', null, 'Akses manajemen user ditolak');
+            jembar_audit_log($this->pdo, (int)$user['id'], null, 'denied', null, 'Akses manajemen user ditolak');
             http_response_code(403);
             echo 'Forbidden';
             exit;
         }
+    }
+
+    private function folderExists(int $folderId): bool
+    {
+        if ($folderId <= 0) {
+            return false;
+        }
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM folders WHERE id = :id');
+        $stmt->execute([':id' => $folderId]);
+        return (int)$stmt->fetchColumn() > 0;
     }
 
     public function index(): void
@@ -48,8 +67,13 @@ class UserController
         $password = (string)($_POST['password'] ?? '');
         $role = (string)($_POST['role'] ?? 'tim');
 
-        if ($username === '' || $fullName === '' || $password === '' || strlen($password) < 6) {
-            $_SESSION['flash_error'] = 'Username, nama lengkap, dan password (min. 6 karakter) wajib diisi';
+        if ($username === '' || $fullName === '' || $password === '' || mb_strlen($password, 'UTF-8') < AuthController::PASSWORD_MIN_LENGTH) {
+            $_SESSION['flash_error'] = 'Username, nama lengkap, dan password (min. ' . AuthController::PASSWORD_MIN_LENGTH . ' karakter) wajib diisi';
+            header('Location: /users');
+            exit;
+        }
+        if (!preg_match('/^[A-Za-z0-9_.\-]{3,50}$/', $username)) {
+            $_SESSION['flash_error'] = 'Username hanya boleh berisi huruf, angka, titik, garis bawah, dan tanda hubung (3-50 karakter)';
             header('Location: /users');
             exit;
         }
@@ -65,11 +89,13 @@ class UserController
             return;
         }
         $newId = $this->userModel->createUser($username, $fullName, $password, $role);
+        jembar_audit_log($this->pdo, (int)$_SESSION['user_id'], null, 'user_create', 'user:' . $username, 'Akun dibuat dengan role ' . $role);
         if ($role === 'tim') {
             $fp = $_POST['folder_permissions'] ?? [];
             if (is_array($fp)) {
                 foreach ($fp as $fid => $flags) {
                     $fid = (int)$fid;
+                    if (!$this->folderExists($fid)) { continue; }
                     $r = !empty($flags['can_read']) ? 1 : 0;
                     $w = !empty($flags['can_write']) ? 1 : 0;
                     $d = !empty($flags['can_delete']) ? 1 : 0;
@@ -108,6 +134,7 @@ class UserController
                 $fp = $entry['folder_permissions'] ?? [];
                 if (is_array($fp)) {
                     foreach ($fp as $fid => $flags) {
+                        if (!$this->folderExists((int)$fid)) { continue; }
                         $stmt = $this->pdo->prepare(
                             'INSERT INTO folder_permissions (user_id, folder_id, can_read, can_write, can_delete)
                              VALUES (:uid, :fid, :r, :w, :d)
@@ -121,6 +148,7 @@ class UserController
                             ':d' => !empty($flags['can_delete']) ? 1 : 0,
                         ]);
                     }
+                    jembar_audit_log($this->pdo, (int)$_SESSION['user_id'], null, 'permission_update', 'user:' . (string)$target['username'], 'Hak akses folder diperbarui');
                 }
             }
             header('Location: /users');
@@ -140,6 +168,11 @@ class UserController
             return;
         }
         $folderId = (int)($_POST['folder_id'] ?? 0);
+        if (!$this->folderExists($folderId)) {
+            http_response_code(404);
+            echo 'Folder not found';
+            return;
+        }
         $canRead = (int)($_POST['can_read'] ?? 0);
         $canWrite = (int)($_POST['can_write'] ?? 0);
         $canDelete = (int)($_POST['can_delete'] ?? 0);
@@ -149,6 +182,7 @@ class UserController
              ON DUPLICATE KEY UPDATE can_read=:r, can_write=:w, can_delete=:d'
         );
         $stmt->execute([':uid'=>$targetUserId, ':fid'=>$folderId, ':r'=>$canRead, ':w'=>$canWrite, ':d'=>$canDelete]);
+        jembar_audit_log($this->pdo, (int)$_SESSION['user_id'], $folderId, 'permission_update', 'user:' . (string)$target['username'], 'Hak akses folder diperbarui');
         header('Location: /users');
         exit;
     }
@@ -166,8 +200,8 @@ class UserController
         $targetId = (int)($_POST['user_id'] ?? 0);
         $newPassword = (string)($_POST['new_password'] ?? '');
 
-        if ($newPassword === '' || strlen($newPassword) < 6) {
-            $_SESSION['flash_error'] = 'Password baru minimal 6 karakter';
+        if ($newPassword === '' || mb_strlen($newPassword, 'UTF-8') < AuthController::PASSWORD_MIN_LENGTH) {
+            $_SESSION['flash_error'] = 'Password baru minimal ' . AuthController::PASSWORD_MIN_LENGTH . ' karakter';
             header('Location: /users');
             exit;
         }
@@ -193,11 +227,13 @@ class UserController
             return;
         }
 
-        if (!$this->userModel->updatePassword($targetId, $newPassword)) {
+        // Password hasil reset manager wajib diganti pengguna saat login berikutnya.
+        if (!$this->userModel->updatePassword($targetId, $newPassword, false, true)) {
             $_SESSION['flash_error'] = 'Gagal mengubah password';
             header('Location: /users');
             exit;
         }
+        jembar_audit_log($this->pdo, $actorId, null, 'password_change', 'user:' . (string)$target['username'], 'Password direset oleh manager');
         $_SESSION['flash_success'] = 'Password berhasil diubah';
         header('Location: /users');
         exit;
@@ -257,6 +293,7 @@ class UserController
             header('Location: /users');
             exit;
         }
+        jembar_audit_log($this->pdo, $actorId, null, 'user_update', 'user:' . (string)$target['username'], 'Akun diperbarui (role=' . $newRole . ', aktif=' . $isActive . ')');
         $_SESSION['flash_success'] = 'Data akun berhasil diperbarui';
         header('Location: /users');
         exit;
@@ -337,7 +374,7 @@ class UserController
             header('Location: /users');
             exit;
         }
-        jembar_audit_log($this->pdo, $actorId, null, 'delete', 'user:' . $target['username'], 'Hapus akun user');
+        jembar_audit_log($this->pdo, $actorId, null, 'user_delete', 'user:' . $target['username'], 'Hapus akun user');
         $_SESSION['flash_success'] = 'Akun berhasil dihapus';
         header('Location: /users');
         exit;

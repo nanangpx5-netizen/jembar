@@ -13,6 +13,7 @@ $can_delete = isset($can_delete) && $can_delete === true;
 $current_folder_id = isset($current_folder_id) ? (string)$current_folder_id : '';
 $current_path = isset($current_path) ? (string)$current_path : '';
 $recent_logs = isset($recent_logs) ? (array)$recent_logs : [];
+$recent_files = isset($recent_files) ? (array)$recent_files : [];
 $folder_tree = isset($folder_tree) ? (array)$folder_tree : (isset($folderTree) ? (array)$folderTree : []);
 $error = isset($error) ? (string)$error : '';
 $success = isset($success) ? (string)$success : '';
@@ -50,7 +51,8 @@ function formatDriveTime($item) {
         return '-';
     }
     if (is_numeric($raw)) {
-        return date('d M Y H:i', (int)$raw);
+        $bln = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+        return date('d', (int)$raw) . ' ' . $bln[(int)date('n', (int)$raw) - 1] . ' ' . date('Y H:i', (int)$raw);
     }
     return (string)$raw;
 }
@@ -70,7 +72,7 @@ function renderDriveSubTree(array $nodes, string $folderId, string $currentPath)
         $href = $nType === 'dir'
             ? ('/folder/' . e($folderId) . '?path=' . e(rawurlencode($nPath)))
             : ('/download?folder_id=' . e($folderId) . '&path=' . e(rawurlencode($nPath)));
-        echo '<li class="' . ($nType === 'file' ? 'tree-file-node' : 'tree-dir-node') . '" data-tree-key="' . e($folderId . ':' . $nPath) . '"><div class="win-tree-row">';
+        echo '<li class="'.($nType === 'file' ? 'tree-file-node' : 'tree-dir-node').'" data-tree-key="' . e($folderId . ':' . $nPath) . '"><div class="win-tree-row">';
         if ($hasChildren) {
             echo '<button type="button" class="tree-toggle" onclick="toggleWinTree(this)" aria-label="Toggle">-</button>';
         } else {
@@ -110,36 +112,50 @@ function renderDriveRootTree(array $folders, string $activeId, string $currentPa
 
 ob_start();
 ?>
+<style>
+  .toast{padding:10px 14px;border-radius:6px;font-size:.9rem;margin-bottom:12px;display:flex;align-items:center;gap:10px;box-shadow:var(--shadow-soft,0 1px 3px rgba(0,0,0,.1))}
+  .toast-error{background:#fef2f2;border:1px solid #fecaca;color:#991b1b}
+  .toast-success{background:#f0fdf4;border:1px solid #86efac;color:#166534}
+  .btn-danger{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:.9rem;font-weight:600}
+  .btn-danger:hover{background:#fecaca}
+  .btn-ghost{background:#f1f5f9;color:#334155;border:1px solid #cbd5e1;border-radius:6px;padding:8px 14px;cursor:pointer;font-size:.9rem;font-weight:600}
+  .btn-ghost:hover{background:#e2e8f0}
+  .file-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px;display:inline-block;vertical-align:middle}
+  .drop-zone{border:2px dashed var(--border-subtle,#cbd5e1);border-radius:8px;padding:24px;text-align:center;background:#f8fafc;cursor:pointer}
+  .drop-zone:hover{border-color:var(--primary,#1d4ed8)}
+  .progress{height:8px;background:#e2e8f0;border-radius:4px;overflow:hidden;margin-top:10px}
+  .progress-bar{height:100%;background:var(--primary,#1d4ed8);width:0%;transition:width .3s}
+  .sortable{cursor:pointer;user-select:none}
+  .sortable::after{content:' ↕';font-size:.75rem;opacity:.6}
+  .ellipsis-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;overflow-wrap:normal;max-width:260px;display:inline-block;vertical-align:middle}
+</style>
 <?php if ($error !== ''): ?>
-  <div class="alert alert-error"><?= e($error) ?></div>
+  <div class="toast toast-error" role="alert"><?= e($error) ?></div>
 <?php endif; ?>
 <?php if ($success !== ''): ?>
-  <div class="alert" style="background:#dcfce7;color:#166534;border:1px solid #86efac;"><?= e($success) ?></div>
+  <div class="toast toast-success" role="alert"><?= e($success) ?></div>
 <?php endif; ?>
-
-<nav class="breadcrumb" style="margin:0 0 14px 0;flex-wrap:wrap;" aria-label="breadcrumb">
-  <span style="white-space:nowrap;font-weight:600;">JEMBAR</span>
-  <span style="opacity:.5;">/</span>
-  <?php if ($current_folder_id === ''): ?>
-    <span class="crumb-current" style="white-space:nowrap;">Dashboard</span>
-  <?php else: ?>
-    <a href="/dashboard" style="white-space:nowrap;">Dashboard</a>
-    <span style="opacity:.5;">/</span>
-    <span class="crumb-current" style="white-space:nowrap;" title="Isi Folder"><?= e($activeFolderName) ?></span>
-    <?php if ($current_path !== ''): ?>
-      <span style="opacity:.5;">/</span>
-      <span class="crumb-current" style="white-space:nowrap;"><?= e($current_path) ?></span>
-    <?php endif; ?>
-  <?php endif; ?>
-</nav>
 
 <?php if ($current_folder_id === ''): ?>
   <section style="margin-bottom:24px;">
+    <div style="margin-bottom:14px;max-width:560px;"><div class="search-box"><input type="search" id="driveSearch" placeholder="Cari berkas/folder di semua folder..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggest"><div id="searchSuggest" class="search-suggest" role="listbox" hidden></div></div></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
       <h2 style="font-size:1.05rem;font-weight:700;">Direktori Tim Kerja &amp; Arsip</h2>
       <span class="badge badge-active"><?= e((string)count($folders)) ?> Folder Tersedia</span>
     </div>
-    <?php if (empty($folders)): ?>
+    <?php if (!empty($recent_files)): ?>
+      <div class="recent-box">
+        <h3 class="recent-title">Terakhir Anda unduh</h3>
+        <div class="recent-list">
+          <?php foreach ($recent_files as $rf): ?>
+            <a class="recent-item" href="/folder/<?= e((string)$rf['folder_id']) ?>?path=<?= e(rawurlencode((string)$rf['parent'])) ?>&amp;hl=<?= e(rawurlencode((string)$rf['name'])) ?>">
+              <span aria-hidden="true">📄</span>
+              <span class="ri-main"><span class="ri-name"><?= e($rf['name']) ?></span><span class="ri-where"><?= e($rf['folder_name']) ?><?= $rf['parent'] !== '' ? ' / ' . e($rf['parent']) : '' ?></span></span>
+            </a>
+          <?php endforeach; ?>
+        </div>
+      </div>
+    <?php endif; ?>    <?php if (empty($folders)): ?>
       <div class="bento-card"><p style="color:var(--muted);">Belum ada folder yang dapat diakses untuk akun Anda.</p></div>
     <?php else: ?>
       <div class="bento-grid">
@@ -230,8 +246,6 @@ ob_start();
     </aside>
     <div class="drive-panel">
       <div class="drive-toolbar">
-        <button type="button" class="btn-nav" onclick="history.back()">← Kembali</button>
-        <button type="button" class="btn-nav" onclick="history.forward()">Maju →</button>
         <a href="<?= e($parentHref) ?>" class="btn-nav">↑ Naik ke Induk</a>
         <div class="drive-crumbs" style="margin:0 12px;">
           <?php $lastIdx = count($crumbSegments) - 1; ?>
@@ -244,28 +258,30 @@ ob_start();
             <?php endif; ?>
           <?php endforeach; ?>
         </div>
-        <input type="search" id="driveSearch" placeholder="Cari berkas/folder...">
-        <?php if ($can_write): ?>
-          <div class="new-menu-wrap">
-            <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:.85rem;white-space:nowrap;" onclick="toggleNewDriveMenu(event)">+ Baru ▾</button>
-            <div id="newDriveMenu" class="new-menu-dropdown">
-              <button type="button" onclick="closeNewDriveMenu();document.getElementById('mkdirModal').style.display='flex'">📁 Folder Baru</button>
-              <button type="button" onclick="closeNewDriveMenu();document.getElementById('uploadModal').style.display='flex'">📤 Upload Berkas</button>
+        <div class="toolbar-right" style="display:flex;gap:8px;align-items:center;margin-left:auto;">
+          <div class="search-box"><input type="search" id="driveSearch" placeholder="Cari berkas/folder di semua folder..." autocomplete="off" role="combobox" aria-expanded="false" aria-controls="searchSuggest"><div id="searchSuggest" class="search-suggest" role="listbox" hidden></div></div>
+          <?php if ($can_write): ?>
+            <div class="new-menu-wrap">
+              <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:.85rem;white-space:nowrap;" onclick="toggleNewDriveMenu(event)">+ Baru ▾</button>
+              <div id="newDriveMenu" class="new-menu-dropdown">
+                <button type="button" onclick="closeNewDriveMenu();document.getElementById('mkdirModal').style.display='flex'">📁 Folder Baru</button>
+                <button type="button" onclick="closeNewDriveMenu();document.getElementById('uploadModal').style.display='flex'">📤 Upload Berkas</button>
+              </div>
             </div>
-          </div>
-        <?php endif; ?>
+          <?php endif; ?>
+        </div>
       </div>
 
       <div class="table-wrap">
         <h2 style="font-size:1rem;font-weight:600;margin:0 0 10px 0;padding:0 14px;">Isi Folder: <?= e($activeFolderName !== '' ? $activeFolderName : ('#' . $current_folder_id)) ?><?= $current_path !== '' ? ' / ' . e($current_path) : '' ?></h2>
         <?php $items = array_merge($files, $subfolders); ?>
         <?php if (empty($items)): ?>
-          <div style="padding:24px;text-align:center;color:var(--muted);">Folder ini masih kosong.</div>
+          <div style="padding:24px;text-align:center;color:var(--muted);"><?= $can_write ? 'Folder ini masih kosong. Klik + Baru untuk mengunggah.' : 'Folder ini masih kosong.' ?></div>
         <?php else: ?>
           <table id="driveTable">
             <thead>
               <tr>
-                <th style="white-space:nowrap;">Nama Berkas / Folder</th>
+                <th onclick="sortTable(0)" class="sortable" style="white-space:nowrap;">Nama Berkas / Folder</th>
                 <th style="white-space:nowrap;">Tipe</th>
                 <th style="white-space:nowrap;">Ukuran</th>
                 <th style="white-space:nowrap;">Diubah</th>
@@ -282,11 +298,11 @@ ob_start();
                   $isDir = $itemType === 'dir';
                 ?>
                 <tr>
-                  <td style="font-weight:500;white-space:nowrap;">
+                  <td style="font-weight:500;">
                     <?php if ($isDir): ?>
-                      <a href="/folder/<?= e($current_folder_id) ?>?path=<?= e(rawurlencode($itemPath)) ?>" style="color:var(--text);text-decoration:none;">📂 <?= e($itemName) ?></a>
+                      <a href="/folder/<?= e($current_folder_id) ?>?path=<?= e(rawurlencode($itemPath)) ?>" class="ellipsis-name" title="<?= e($itemName) ?>" style="color:var(--text);text-decoration:none;">📂 <?= e($itemName) ?></a>
                     <?php else: ?>
-                      📄 <?= e($itemName) ?>
+                      <span class="ellipsis-name" title="<?= e($itemName) ?>">📄 <?= e($itemName) ?></span>
                     <?php endif; ?>
                   </td>
                   <td style="white-space:nowrap;">
@@ -299,16 +315,17 @@ ob_start();
                   <td style="white-space:nowrap;">
                     <?php if ($isDir): ?>
                       <a href="/folder/<?= e($current_folder_id) ?>?path=<?= e(rawurlencode($itemPath)) ?>" class="btn" style="background:#f1f5f9;color:#334155;text-decoration:none;padding:4px 10px;font-size:.8rem;">Buka</a>
+                      <?php if ($can_write): ?>
+                        <button type="button" class="btn" style="background:#fff3e0;color:#9a4d00;border:1px solid #fcd34d;padding:4px 10px;font-size:.8rem;margin-left:6px;" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="1" onclick="openRenameModal(this.dataset.name, this.dataset.path, '1')">Ubah Nama</button>
+                      <?php endif; ?>
                     <?php else: ?>
                       <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
                         <a href="/download?folder_id=<?= e($current_folder_id) ?>&amp;path=<?= e(rawurlencode($itemPath)) ?>" class="btn" style="background:#eff6ff;color:#1d4ed8;text-decoration:none;padding:4px 10px;font-size:.8rem;">Unduh</a>
                         <?php if ($can_delete): ?>
-                          <form action="/delete" method="post" style="display:inline;" onsubmit="return confirm('Hapus berkas ini secara permanen?');">
-                            <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>">
-                            <input type="hidden" name="folder_id" value="<?= e($current_folder_id) ?>">
-                            <input type="hidden" name="path" value="<?= e($itemPath) ?>">
-                            <button type="submit" class="btn" style="background:#fee2e2;color:#b91c1c;padding:4px 10px;font-size:.8rem;">Hapus</button>
-                          </form>
+                          <button type="button" class="btn btn-danger" style="padding:4px 10px;font-size:.8rem;" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="0" onclick="openDeleteModal(this.dataset.name, this.dataset.path)">Hapus</button>
+                        <?php endif; ?>
+                        <?php if ($can_write): ?>
+                          <button type="button" class="btn" style="background:#fff3e0;color:#9a4d00;border:1px solid #fcd34d;padding:4px 10px;font-size:.8rem;" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="0" onclick="openRenameModal(this.dataset.name, this.dataset.path, '0')">Ubah Nama</button>
                         <?php endif; ?>
                       </div>
                     <?php endif; ?>
@@ -342,22 +359,66 @@ ob_start();
         <div id="uploadModal" class="modal-backdrop">
           <div class="modal">
             <h3 style="margin:0 0 12px 0;font-size:1rem;">Upload Berkas</h3>
-            <form action="/upload" method="post" enctype="multipart/form-data">
+            <form action="/upload" method="post" enctype="multipart/form-data" id="uploadForm">
               <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>">
               <input type="hidden" name="folder_id" value="<?= e($current_folder_id) ?>">
               <input type="hidden" name="sub_path" value="<?= e($current_path) ?>">
               <div class="form-group">
-                <label for="upload_file">Pilih berkas</label>
-                <input type="file" id="upload_file" name="file" required>
+                <label for="upload_file">Pilih berkas (bebberapa diperbolehkan)</label>
+                <div class="drop-zone" id="dropZone" onclick="document.getElementById('upload_file').click()">
+                  <input type="file" id="upload_file" name="file[]" multiple required style="display:none;">
+                  <p style="margin:0 0 8px 0;font-size:.9rem;color:var(--muted);">Seret berkas ke sini, atau klik untuk memilih</p>
+                  <div id="selectedFileName" class="file-name">Belum ada berkas dipilih</div>
+                </div>
               </div>
+              <div id="uploadProgress" class="progress" style="display:none;"><div class="progress-bar"></div></div>
+              <div id="uploadResult" style="margin-top:8px;font-size:.85rem;min-height:1.2em;"></div>
               <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
-                <button type="button" class="btn" style="background:#f1f5f9;color:#334155;" onclick="document.getElementById('uploadModal').style.display='none'">Batal</button>
-                <button type="submit" class="btn btn-primary">Upload Berkas</button>
+                <button type="button" class="btn btn-ghost" onclick="closeUploadModal()">Batal</button>
+                <button type="submit" id="uploadSubmitBtn" class="btn btn-primary">Upload Berkas</button>
               </div>
             </form>
           </div>
         </div>
       <?php endif; ?>
+
+      <div id="deleteModal" class="modal-backdrop modal-confirm">
+        <div class="modal">
+          <h3 style="margin:0 0 12px 0;font-size:1rem;">Hapus Berkas</h3>
+          <p style="margin:0 0 16px 0;">Yakin ingin menghapus berkas <strong id="delFileName"></strong>? Berkas dipindahkan ke folder hapus dan dapat dipulihkan oleh administrator.</p>
+          <form id="delForm" action="/delete" method="post">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>">
+            <input type="hidden" name="folder_id" value="<?= e($current_folder_id) ?>">
+            <input type="hidden" name="path" id="delFilePath">
+          </form>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+            <button type="button" class="btn btn-ghost" onclick="closeDeleteModal()">Batal</button>
+            <button type="button" class="btn btn-danger" onclick="document.getElementById('delForm').submit()">Hapus</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="renameModal" class="modal-backdrop modal-confirm">
+        <div class="modal">
+          <h3 style="margin:0 0 12px 0;font-size:1rem;">Ubah Nama Berkas / Folder</h3>
+          <p style="margin:0 0 12px 0;">Masukkan nama baru untuk <strong id="renameFileName"></strong>:</p>
+          <form id="renameForm" action="/rename" method="post">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>">
+            <input type="hidden" name="folder_id" value="<?= e($current_folder_id) ?>">
+            <input type="hidden" name="path" id="renameFilePath">
+            <input type="hidden" name="old_name" id="renameOldName">
+            <input type="hidden" name="is_dir" id="renameIsDir">
+            <div class="form-group" style="margin-bottom:12px;">
+              <label for="renameNewName">Nama baru</label>
+              <input type="text" id="renameNewName" name="new_name" required maxlength="150">
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;">
+              <button type="button" class="btn btn-ghost" onclick="closeRenameModal()">Batal</button>
+              <button type="submit" class="btn btn-primary">Simpan</button>
+            </div>
+          </form>
+        </div>
+      </div>
     </div>
   </div>
 <?php endif; ?>
@@ -415,15 +476,227 @@ document.querySelectorAll('.modal-backdrop').forEach(function (bg) {
     if (ev.target === bg) { bg.style.display = 'none'; }
   });
 });
-var driveSearch = document.getElementById('driveSearch');
-if (driveSearch) {
-  driveSearch.addEventListener('input', function () {
-    var q = driveSearch.value.toLowerCase();
-    document.querySelectorAll('#driveTable tbody tr').forEach(function (tr) {
-      tr.style.display = tr.textContent.toLowerCase().includes(q) ? '' : 'none';
+(function () {
+  var input = document.getElementById('driveSearch');
+  var box = document.getElementById('searchSuggest');
+  if (!input || !box) return;
+  var items = [], active = -1, timer = null, seq = 0, curType = '';
+  var TYPES = [['', 'Semua'], ['pdf', 'PDF'], ['excel', 'Excel'], ['word', 'Word'], ['ppt', 'PPT'], ['gambar', 'Gambar'], ['folder', 'Folder']];
+  function chips() { return '<div class="search-chips">' + TYPES.map(function (t) { return '<button type="button" class="chip' + (t[0] === curType ? ' on' : '') + '" data-type="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>'; }
+  var curFolder = <?= json_encode($current_folder_id) ?>;
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function hl(name, q) {
+    var out = esc(name);
+    q.toLowerCase().split(/\s+/).filter(Boolean).forEach(function (t) {
+      var re = new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/&/g,'') + ')', 'ig');
+      out = out.replace(re, '<mark>$1</mark>');
     });
+    return out;
+  }
+  function size(b) { if (b == null) return ''; if (b < 1024) return b + ' B'; if (b < 1048576) return (b/1024).toFixed(1).replace('.', ',') + ' KB'; return (b/1048576).toFixed(1).replace('.', ',') + ' MB'; }
+  function url(it) {
+    var base = '/folder/' + it.folder_id;
+    if (it.type === 'dir') return base + (it.path ? '?path=' + encodeURIComponent(it.path) : '');
+    return base + '?path=' + encodeURIComponent(it.parent || '') + '&hl=' + encodeURIComponent(it.name);
+  }
+  function close() { box.hidden = true; input.setAttribute('aria-expanded', 'false'); active = -1; }
+  function render(q) {
+    if (!items.length) { box.innerHTML = chips() + '<div class="search-empty">Tidak ada berkas bernama "' + esc(q) + '"' + (curType ? ' pada tipe ini' : '') + '. Coba kata kunci lain, lebih singkat, atau pilih tipe "Semua".</div>'; }
+    else {
+      box.innerHTML = chips() + items.map(function (it, i) {
+        var where = esc(it.folder_name) + (it.parent ? ' / ' + esc(it.parent) : '');
+        return '<a href="' + esc(url(it)) + '" class="search-item" role="option" data-i="' + i + '"><span class="si-icon">' + (it.type === 'dir' ? '📁' : '📄') + '</span><span class="si-main"><span class="si-name">' + hl(it.name, q) + '</span><span class="si-where">' + where + (it.type === 'file' ? ' · ' + size(it.size) : '') + '</span>' + (it.snippet ? '<span class="si-snip">' + (it.match === 'isi' ? '<em>cocok di isi dokumen:</em> ' : '') + hl(it.snippet, q) + '</span>' : '') + '</span></a>';
+      }).join('');
+    }
+    box.hidden = false; input.setAttribute('aria-expanded', 'true'); active = -1;
+  }
+  function setActive(n) {
+    var els = box.querySelectorAll('.search-item'); if (!els.length) return;
+    active = (n + els.length) % els.length;
+    els.forEach(function (el, i) { el.classList.toggle('active', i === active); });
+    els[active].scrollIntoView({block: 'nearest'});
+  }
+  function fetchSuggest(q) {
+    var my = ++seq;
+    fetch('/search?q=' + encodeURIComponent(q) + (curType ? '&type=' + encodeURIComponent(curType) : ''), {credentials: 'same-origin', headers: {'Accept': 'application/json'}})
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then(function (d) { if (my !== seq) return; items = d.results || []; render(q); })
+      .catch(function () { box.innerHTML = chips() + '<div class="search-empty">Pencarian gagal. Muat ulang halaman lalu coba lagi.</div>'; box.hidden = false; });
+  }
+  input.addEventListener('input', function () {
+    var q = input.value.trim();
+    // saring juga baris tabel yang sedang tampil
+    var low = q.toLowerCase();
+    document.querySelectorAll('#driveTable tbody tr').forEach(function (tr) {
+      tr.style.display = tr.textContent.toLowerCase().includes(low) ? '' : 'none';
+    });
+    clearTimeout(timer);
+    if (q.length < 2) { close(); return; }
+    box.innerHTML = chips() + '<div class="search-empty">Mencari…</div>'; box.hidden = false;
+    timer = setTimeout(function () { fetchSuggest(q); }, 200);
   });
+  box.addEventListener('click', function (ev) {
+    var b = ev.target.closest('.chip'); if (!b) return;
+    ev.preventDefault(); curType = b.getAttribute('data-type'); input.focus();
+    var q = input.value.trim(); if (q.length >= 2) { fetchSuggest(q); }
+  });
+  input.addEventListener('keydown', function (ev) {
+    if (ev.key === 'ArrowDown') { ev.preventDefault(); setActive(active + 1); }
+    else if (ev.key === 'ArrowUp') { ev.preventDefault(); setActive(active - 1); }
+    else if (ev.key === 'Escape') { close(); }
+    else if (ev.key === 'Enter') {
+      var els = box.querySelectorAll('.search-item');
+      if (els.length) { ev.preventDefault(); window.location.href = els[active >= 0 ? active : 0].getAttribute('href'); }
+    }
+  });
+  document.addEventListener('click', function (ev) { if (!box.contains(ev.target) && ev.target !== input) close(); });
+  input.addEventListener('focus', function () { if (items.length && input.value.trim().length >= 2) { box.hidden = false; } });
+  // sorot berkas hasil pencarian
+  var m = location.search.match(/[?&]hl=([^&]+)/);
+  if (m) {
+    var want = decodeURIComponent(m[1].replace(/\+/g, ' '));
+    document.querySelectorAll('#driveTable tbody tr').forEach(function (tr) {
+      var td = tr.querySelector('td'); if (td && td.textContent.replace(/^[\s\S]*?\s/, '').trim() === want || (td && td.textContent.trim().endsWith(want))) {
+        tr.classList.add('row-hl'); tr.scrollIntoView({block: 'center'});
+      }
+    });
+  }
+})();
+function sortTable(idx) {
+  var table = document.getElementById('driveTable');
+  if (!table) return;
+  var tbody = table.tBodies[0];
+  if (!tbody) return;
+  var rows = Array.prototype.slice.call(tbody.rows);
+  var prev = table.getAttribute('data-sort-idx');
+  var asc = prev === String(idx) ? table.getAttribute('data-sort-dir') !== 'asc' : true;
+  rows.sort(function (a, b) {
+    var ta = (a.cells[idx] ? a.cells[idx].textContent : '').trim().toLowerCase();
+    var tb = (b.cells[idx] ? b.cells[idx].textContent : '').trim().toLowerCase();
+    return asc ? ta.localeCompare(tb, 'id') : tb.localeCompare(ta, 'id');
+  });
+  rows.forEach(function (r) { tbody.appendChild(r); });
+  table.setAttribute('data-sort-idx', idx);
+  table.setAttribute('data-sort-dir', asc ? 'asc' : 'desc');
 }
+function openDeleteModal(name, path) {
+  document.getElementById('delFileName').textContent = name;
+  document.getElementById('delFilePath').value = path;
+  document.getElementById('deleteModal').style.display = 'flex';
+}
+function closeDeleteModal() {
+  document.getElementById('deleteModal').style.display = 'none';
+}
+function closeUploadModal() {
+  document.getElementById('uploadModal').style.display = 'none';
+}
+function openRenameModal(name, path, isDir) {
+  document.getElementById('renameFileName').textContent = name;
+  document.getElementById('renameFilePath').value = path;
+  document.getElementById('renameOldName').value = name;
+  document.getElementById('renameIsDir').value = isDir;
+  document.getElementById('renameNewName').value = name;
+  document.getElementById('renameNewName').focus();
+  document.getElementById('renameNewName').select();
+  document.getElementById('renameModal').style.display = 'flex';
+}
+function closeRenameModal() {
+  document.getElementById('renameModal').style.display = 'none';
+}
+  (function () {
+    var zone = document.getElementById('dropZone');
+    var input = document.getElementById('upload_file');
+    var nameEl = document.getElementById('selectedFileName');
+    var form = document.getElementById('uploadForm');
+    var btn = document.getElementById('uploadSubmitBtn');
+    var prog = document.getElementById('uploadProgress');
+    var resultEl = document.getElementById('uploadResult');
+    if (input && nameEl) {
+      input.addEventListener('change', function () {
+        var files = input.files || [];
+        if (files.length === 1) {
+          nameEl.textContent = files[0].name;
+        } else if (files.length > 1) {
+          nameEl.textContent = files.length + ' berkas dipilih';
+        } else {
+          nameEl.textContent = 'Belum ada berkas dipilih';
+        }
+      });
+    }
+    if (zone && input) {
+      ['dragenter', 'dragover'].forEach(function (evName) {
+        zone.addEventListener(evName, function (e) { e.preventDefault(); zone.style.borderColor = '#1d4ed8'; });
+      });
+      ['dragleave', 'drop'].forEach(function (evName) {
+        zone.addEventListener(evName, function (e) { e.preventDefault(); zone.style.borderColor = ''; });
+      });
+      zone.addEventListener('drop', function (e) {
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+          input.files = e.dataTransfer.files;
+          var files = e.dataTransfer.files;
+          if (files.length === 1) {
+            nameEl.textContent = files[0].name;
+          } else {
+            nameEl.textContent = files.length + ' berkas dipilih';
+          }
+        }
+      });
+    }
+    if (form && btn) {
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var files = input.files || [];
+        if (files.length === 0) {
+          if (resultEl) resultEl.textContent = 'Pilih paling tidak satu berkas.';
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Mengunggah…';
+        if (resultEl) resultEl.textContent = '';
+        if (prog) {
+          prog.style.display = 'block';
+          var bar = prog.querySelector('.progress-bar');
+          if (bar) bar.style.width = '0%';
+        }
+        var fd = new FormData(form);
+        var xhr = new XMLHttpRequest();
+        xhr.open('POST', '/upload', true);
+        xhr.setRequestHeader('X-Requested-With', 'XMLHttpRequest');
+        xhr.upload.addEventListener('progress', function (ev) {
+          if (ev.lengthComputable) {
+            var pct = Math.round((ev.loaded / ev.total) * 100);
+            if (prog) {
+              var bar = prog.querySelector('.progress-bar');
+              if (bar) bar.style.width = pct + '%';
+            }
+          }
+        });
+        xhr.onload = function () {
+          var ok = false, msgs = [];
+          try { var d = JSON.parse(xhr.responseText || '{}'); ok = d.ok === true; msgs.push(d.message || ''); if (d.uploaded && d.uploaded.length) msgs.push('Terunggah: ' + d.uploaded.map(function(u){return u.saved_as;}).join(', ')); if (d.errors && d.errors.length) msgs.push('Gagal: ' + d.errors.join('; ')); } catch (err) {}
+          if (resultEl) {
+            resultEl.style.color = ok ? '#166534' : '#991b1b';
+            resultEl.textContent = msgs.filter(Boolean).join(' ') || (ok ? 'Selesai.' : 'Gagal mengunggah.');
+          }
+          if (prog) {
+            var bar = prog.querySelector('.progress-bar');
+            if (bar) bar.style.width = ok ? '100%' : '0%';
+          }
+          btn.disabled = false;
+          btn.textContent = 'Upload Berkas';
+          if (ok) {
+            setTimeout(function () { closeUploadModal(); window.location.reload(); }, 800);
+          }
+        };
+        xhr.onerror = function () {
+          if (resultEl) { resultEl.style.color = '#991b1b'; resultEl.textContent = 'Koneksi upload gagal.'; }
+          btn.disabled = false;
+          btn.textContent = 'Upload Berkas';
+        };
+        xhr.send(fd);
+      });
+    }
+  })();
 </script>
 <?php
 $content = ob_get_clean();

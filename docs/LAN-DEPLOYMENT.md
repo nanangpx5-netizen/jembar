@@ -6,7 +6,7 @@ Dokumen operasional untuk menjalankan JEMBAR di jaringan LAN / Wi-Fi LAN kantor 
 
 - Tetapkan alamat IP statis pada server Laragon melalui DHCP Reservation di router kantor (mis. `192.168.1.10`).
 - Jangan gunakan IP dinamis agar klien LAN selalu dapat menjangkau server.
-- Catat IP server di `app/Config/app.php` (`BASE_URL` = `http://192.168.1.10`).
+- Catat IP/nama server untuk dibagikan ke klien LAN; aplikasi tidak mempunyai konstanta `BASE_URL` — seluruh route memakai path absolut dari root web (`/dashboard`, `/folder/{id}`, dst.), jadi pastikan vhost mengarah ke folder `public/`.
 - Klien akses via browser: `http://192.168.1.10` (tanpa aplikasi seluler).
 
 ## 2. Larangan AP/Client Isolation pada Router / Access Point Wi-Fi
@@ -73,7 +73,7 @@ Setiap perangkat (laptop / HP) tanpa aplikasi seluler:
 
 - [ ] Koneksikan perangkat ke Wi-Fi LAN BPS (subnet sama dengan server).
 - [ ] Buka browser, kunjungi `http://<ip-server>`.
-- [ ] Login sebagai `superadmin`, `admin`, `tim_a`, `tim_b` — berhasil tanpa error.
+- [ ] Login sebagai `superadmin`, `admin`, dan akun `tim_*` dengan password seed — berhasil tanpa error (akun seed diarahkan ke halaman Ganti Password pada login pertama).
 - [ ] Coba akses URL berkas langsung di `D:\Drive BPS Jember` via browser — harus ditolak (403/404), tidak ada exposure storage.
 - [ ] Uji upload/download file di folder yang diizinkan — berhasil streaming via PHP.
 - [ ] Uji path traversal (`../`) — harus ditolak `403` + tercatat `audit_logs` (`denied`).

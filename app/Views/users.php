@@ -59,14 +59,14 @@ ob_start();
 
 <section id="tab-list" class="jembar-tab-panel">
   <div class="toolbar">
-    <input type="text" id="userSearch" placeholder="Cari username atau nama lengkap..." oninput="filterUsersTable()" style="flex:1;min-width:200px;">
-    <select id="roleFilter" onchange="filterUsersTable()">
+    <input type="text" id="userSearch" placeholder="Cari username atau nama lengkap..." oninput="filterUsersTable()" aria-label="Cari username atau nama lengkap" style="flex:1;min-width:200px;">
+    <select id="roleFilter" onchange="filterUsersTable()" aria-label="Filter role">
       <option value="">Semua Role</option>
       <option value="superadmin">superadmin</option>
       <option value="admin">admin</option>
       <option value="tim">tim</option>
     </select>
-    <select id="statusFilter" onchange="filterUsersTable()">
+    <select id="statusFilter" onchange="filterUsersTable()" aria-label="Filter status">
       <option value="">Semua Status</option>
       <option value="1">Aktif</option>
       <option value="0">Nonaktif</option>
@@ -136,7 +136,7 @@ ob_start();
                   <button type="button" class="btn" style="background:#eff6ff;color:#1d4ed8;padding:4px 8px;font-size:.78rem;white-space:nowrap;" onclick="switchJembarTab('tab-perms', document.querySelector('[data-tab=tab-perms]'))">Atur Izin</button>
                 <?php endif; ?>
                 <?php if ($is_superadmin && !$isSelf): ?>
-                  <form action="/users/delete" method="post" style="display:inline;margin:0;" onsubmit="return confirm('Hapus akun ini secara permanen?');">
+                  <form action="/users/delete" method="post" style="display:inline;margin:0;" onsubmit="return confirm('Hapus akun ini secara permanen? Tindakan ini tidak dapat dibatalkan.');">
                     <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>">
                     <input type="hidden" name="user_id" value="<?= e((string)($u['id'] ?? '')) ?>">
                     <button type="submit" class="btn" style="background:#dc2626;color:#fff;padding:4px 8px;font-size:.78rem;white-space:nowrap;">Hapus</button>
@@ -168,7 +168,7 @@ ob_start();
       <input type="hidden" name="user_id" id="modalUserId" value="">
       <div class="form-group">
         <label id="modalTargetLabel" style="display:block;margin-bottom:6px;font-size:.85rem;font-weight:600;">Nama/username target</label>
-        <input type="password" name="new_password" minlength="6" required placeholder="Masukkan password baru">
+        <input type="password" name="new_password" minlength="10" required placeholder="Masukkan password baru (min. 10 karakter)">
       </div>
       <div style="display:flex;gap:8px;">
         <button type="submit" class="btn btn-primary" style="width:auto;">Simpan</button>
@@ -193,7 +193,7 @@ ob_start();
       </div>
       <div class="form-group">
         <label for="password">Password</label>
-        <input type="password" id="password" name="password" required>
+        <input type="password" id="password" name="password" required minlength="10" placeholder="Min. 10 karakter">
       </div>
       <div class="form-group">
         <label for="role">Role</label>

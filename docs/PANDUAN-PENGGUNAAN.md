@@ -28,18 +28,18 @@ Agar perangkat lain di Wi-Fi LAN bisa membuka `http://jembar.test`:
 ## 2. Login & Keamanan Akun
 
 1. Buka browser dan akses **`http://jembar.test/login`**.
-2. Masukkan **Username** dan **Password** awal (wajib segera ganti password setelah login pertama):
+2. Masukkan **Username** dan **Password** awal yang diberikan administrator (dari hasil `seed.php`/ENV). Setelah login pertama, aplikasi **wajib meminta Anda mengganti password** melalui menu **Ganti Password** sebelum pekerjaan dapat dilanjutkan:
 
-| Role | Username | Password Awal | Kewenangan |
-|---|---|---|---|
-| `superadmin` | `superadmin` | `super123` | Akses semua folder, lihat log aktivitas, kelola akun `admin` & `tim` |
-| `admin` | `admin` | `admin123` | Akses semua folder, lihat log aktivitas, buat & kelola akun `tim` saja |
-| `tim` | `tim_umum` | `umum123` | Tim Kerja Umum (`Umum` & `Bersama`) |
-| `tim` | `tim_produksi` | `prod123` | Tim Kerja Statistik Produksi (`Statistik-Produksi` & `Bersama`) |
-| `tim` | `tim_distribusi` | `dist123` | Tim Kerja Statistik Distribusi (`Statistik-Distribusi` & `Bersama`) |
-| `tim` | `tim_sosial` | `sosial123` | Tim Kerja Statistik Sosial (`Statistik-Sosial` & `Bersama`) |
-| `tim` | `tim_pengolahan` | `olah123` | Tim Kerja Pengolahan dan Layanan Statistik (`Pengolahan-Layanan` & `Bersama`) |
-| `tim` | `tim_sektoral` | `sektoral123` | Tim Kerja Pembinaan & Evaluasi Statistik Sektoral (`Pembinaan-Sektoral` & `Bersama`) |
+| Role | Username | Kewenangan |
+|---|---|---|
+| `superadmin` | `superadmin` | Akses semua folder, lihat log aktivitas, kelola akun `admin` & `tim` |
+| `admin` | `admin` | Akses semua folder, lihat log aktivitas, buat & kelola akun `tim` saja |
+| `tim` | `tim_umum` | Tim Kerja Umum (`Umum` & `Bersama`) |
+| `tim` | `tim_produksi` | Tim Kerja Statistik Produksi (`Statistik-Produksi` & `Bersama`) |
+| `tim` | `tim_distribusi` | Tim Kerja Statistik Distribusi (`Statistik-Distribusi` & `Bersama`) |
+| `tim` | `tim_sosial` | Tim Kerja Statistik Sosial (`Statistik-Sosial` & `Bersama`) |
+| `tim` | `tim_pengolahan` | Tim Kerja Pengolahan dan Layanan Statistik (`Pengolahan-Layanan` & `Bersama`) |
+| `tim` | `tim_sektoral` | Tim Kerja Pembinaan & Evaluasi Statistik Sektoral (`Pembinaan-Sektoral` & `Bersama`) |
 
 3. Setelah selesai bekerja, selalu klik **Logout** di pojok kanan atas agar sesi ditutup aman.
 
@@ -61,7 +61,17 @@ Agar perangkat lain di Wi-Fi LAN bisa membuka `http://jembar.test`:
    - **Ditolak otomatis**: file skrip/eksekusi (`.php`, `.exe`, `.bat`, `.ps1`, `.html`, `.js`, `.svg`, serta ekstensi ganda seperti `.php.jpg`) akan ditolak dan dicatat sebagai `denied`.
 
 ### C. Menghapus Berkas (`can_delete = 1`)
-- Pada folder di mana Anda memiliki izin hapus (mis. `tim_a` di `Folder Tim A`, namun tidak di `Folder Bersama`), tombol **Hapus** muncul di kolom Aksi. Klik **Hapus** untuk menghapus berkas secara permanen dari `D:\Drive BPS Jember`.
+- Pada folder di mana Anda memiliki izin hapus, tombol **Hapus** muncul di kolom Aksi. Klik **Hapus** untuk memindahkan berkas ke folder hapus (`D:\Drive BPS Jember\_hapus`); administrator/superadmin dapat memulihkannya bila terjadi kesalahan. Mengunggah berkas yang namanya sudah ada akan menyimpannya dengan nama bersufiks `(1)`, `(2)`, dan seterusnya tanpa menimpa berkas lama.
+
+### D. Memulihkan Berkas dari Trash (`/trash`)
+- Klik tautan **Folder Hapus** di sidebar kiri untuk melihat semua berkas yang telah dihapus (dipindahkan ke `_hapus`). Tabel menampilkan nama berkas, folder asal, ukuran, dan waktu dipindahkan ke trash. Klik tombol **Pulihkan** pada baris berkas yang diinginkan untuk mengembalikannya ke folder asal. Setiap aksi restore dicatat ke log audit.
+
+### E. Mengubah Nama Berkas / Folder (`Ubah Nama`)
+- Pada folder di mana Anda memiliki izin tulis, tombol **Ubah Nama** muncul di kolom Aksi pada baris berkas atau folder. Klik tombol tersebut, masukkan nama baru, lalu klik **Simpan**. Nama baru divalidasi agar tidak mengandung karakter berbahaya dan tidak duplikasi dengan berkas/folder yang sudah ada.
+
+### F. Mengunggah Beberapa Berkas Sekaligus (Progres Nyata)
+- Pada form **Upload Berkas**, Anda dapat memilih lebih dari satu berkas sekaligus (multi-seleksi). Setelah klik **Upload Berkas**, bar progres menampilkan persentase pengunggahan secara real-time. Hasil upload ditampilkan sebagai notifikasi setelah selesai. Setiap berkas yang namanya sudah tersimpan akan diberi sufiks `(1)`, `(2)`, dan seterusnya.
+
 
 ### D. Manajemen Akun & Izin Folder (`superadmin` & `admin`)
 1. Klik tautan **Kelola Pengguna** di header Dashboard (`/users`).
@@ -71,7 +81,7 @@ Agar perangkat lain di Wi-Fi LAN bisa membuka `http://jembar.test`:
    - Untuk akun `tim`, centang izin folder (`baca`, `tulis`, `hapus`) sesuai kebutuhan tim.
 3. **Memperbarui Izin Folder Tim**: gunakan panel **Hak Akses Folder Tim** untuk mengubah hak `baca`/`tulis`/`hapus` kapan saja, lalu klik **Simpan Perubahan Izin**.
 4. **Ubah Password & Hapus Akun**:
-   - Di tab **Daftar Akun**, klik **Ubah Password** (minimal 6 karakter). `superadmin` dapat mengubah password akun `admin`, `tim`, maupun dirinya sendiri; `admin` hanya dapat mengubah password akun `tim`.
+   - Di tab **Daftar Akun**, klik **Ubah Password** (minimal 10 karakter). `superadmin` dapat mengubah password akun `admin`, `tim`, maupun dirinya sendiri; `admin` hanya dapat mengubah password akun `tim`. Password hasil reset manager wajib diganti pemilik akun saat login berikutnya. Semua pengguna juga dapat mengganti password-nya sendiri melalui menu **Ganti Password** di sidebar kapan saja.
    - Tombol **Hapus** hanya tersedia bagi `superadmin` (tidak dapat menghapus akunnya sendiri) dan dicatat ke log audit.
 
 ### E. Memantau Log Aktivitas (`superadmin` & `admin`)
