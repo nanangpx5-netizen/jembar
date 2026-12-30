@@ -6,7 +6,7 @@ Aplikasi manajemen berkas & arsip berbasis PHP Native MVC untuk jaringan LAN / W
 
 ```
 app/        Controllers (Auth, Drive, User), Models (User, Folder, File), Views
-config/     database.php (PDO via ENV), storage.php (PathGuard + whitelist upload)
+config/     database.php (PDO via ENV), storage.php (PathGuard + blacklist upload)
 public/     DocumentRoot tunggal (index.php front controller, .htaccess, assets)
 database/   schema.sql, seed.php, migrate_perbaikan_2026-12-29.php
 docs/       Dokumentasi & template deployment

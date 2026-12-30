@@ -9,7 +9,7 @@ Fitur **Edit Lokal** memungkinkan pengguna JEMBAR membuka berkas Office (`.xls`,
 - **Keamanan Token**:
   - Token ditandatangani dengan **HMAC-SHA256** (`JEMBAR_WEBDAV_SECRET` opsional di `.env`) + potongan `password_hash` pengguna (otomatis hangus bila password diubah/akun dinonaktifkan).
   - Masa berlaku token **4 jam** (`14400` detik) dan terkunci hanya pada `user_id`, `folder_id`, dan `path` berkas bersangkutan.
-  - Setiap operasi melewati `FolderModel::checkPermission`, `FileModel::resolveExistingFile` (`PathGuard`), batas ukuran `PUT` 25 MB, penulisan atomik via file sementara, serta pencatatan ke `audit_logs` (`download`, `upload`, dan `denied`).
+  - Setiap operasi melewati `FolderModel::checkPermission`, `FileModel::resolveExistingFile` (`PathGuard`), batas ukuran `PUT` WebDAV tetap 25 MB (pengecualian dari upload umum yang kini tanpa batas ukuran aplikasi), penulisan atomik via file sementara, serta pencatatan ke `audit_logs` (`download`, `upload`, dan `denied`).
 
 ## 2. Syarat Penting agar MS Office Bisa Auto-Save (`Ctrl+S`)
 Microsoft Office modern memblokir pembukaan/penyimpanan WebDAV pada URL `http://` biasa. Untuk penggunaan penuh di LAN:

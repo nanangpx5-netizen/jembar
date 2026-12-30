@@ -237,17 +237,22 @@
     <tr>
       <td><strong>Superadmin</strong></td>
       <td>Akses penuh (Baca, Tulis, Hapus) ke seluruh folder aktif termasuk Arsip &amp; Trash.</td>
-      <td>Kelola seluruh akun (<code>admin</code> &amp; <code>tim</code>), Backup &amp; Restore, Log Aktivitas, dan tindak lanjut aduan.</td>
+      <td>Kelola seluruh akun (<code>admin</code>, <code>tim</code>, &amp; <code>viewer</code>), Backup &amp; Restore, Log Aktivitas, dan tindak lanjut aduan.</td>
     </tr>
     <tr>
       <td><strong>Admin</strong></td>
       <td>Akses penuh ke seluruh folder aktif termasuk Arsip &amp; Trash.</td>
-      <td>Kelola akun khusus peran <code>tim</code> beserta izin foldernya, pantau Log Aktivitas, dan tindak lanjut aduan.</td>
+      <td>Kelola akun khusus peran <code>tim</code> dan <code>viewer</code> (izin folder khusus role <code>tim</code>), pantau Log Aktivitas, dan tindak lanjut aduan.</td>
     </tr>
     <tr>
       <td><strong>Tim</strong></td>
       <td>Hanya folder yang diberikan izin oleh Admin (misalnya folder Tim masing-masing dan Folder Bersama).</td>
       <td>Ganti kata sandi pribadi, pulihkan berkas sesuai izin, dan kirim aduan bug.</td>
+    </tr>
+    <tr>
+      <td><strong>Viewer</strong></td>
+      <td>Baca-saja ke seluruh folder aktif kecuali Folder Hapus: lihat daftar, cari, pratinjau, dan unduh berkas.</td>
+      <td>Ganti kata sandi pribadi dan kirim aduan; tidak dapat menulis, mengubah, atau menghapus berkas.</td>
     </tr>
   </tbody>
 </table>
@@ -417,7 +422,7 @@
     </tr>
     <tr>
       <td>Jenis berkas apa saja yang bisa diunggah?</td>
-      <td>Dokumen Office (<code>doc/docx</code>, <code>xls/xlsx</code>, <code>ppt/pptx</code>, <code>odt/ods/odp</code>), <code>pdf</code>, <code>csv</code>, <code>txt</code>, <code>rtf</code>, <code>zip</code>, dan gambar (<code>jpg/jpeg/png</code>) dengan batas maksimal 25 MB per berkas. File skrip/eksekusi (<code>.php</code>, <code>.exe</code>, <code>.bat</code>, dll.) ditolak demi keamanan.</td>
+      <td>Semua jenis berkas dapat diunggah tanpa batas ukuran aplikasi (mengikuti konfigurasi server). Berkas kode server/skrip aktif (<code>.php</code>, <code>.html</code>, <code>.js</code>, <code>.sh</code>, dll.) ditolak demi keamanan; installer <code>.msi</code>/<code>.exe</code> hanya dapat diunggah oleh akun admin/superadmin.</td>
     </tr>
   </tbody>
 </table>

@@ -37,7 +37,7 @@ Catatan: gunakan password hasil seed (dari ENV/console seed) lalu wajib ganti sa
 
 ### 3.2 Upload, download streaming, hapus berkas
 
-- [ ] Upload berkas valid (pdf/docx/xlsx/jpg dll.) maks 25 MB di folder dengan `can_write = 1` — berhasil.
+- [ ] Upload berkas valid (semua jenis file aman, tanpa batas ukuran aplikasi) di folder dengan `can_write = 1` — berhasil; Upload Folder dengan >20 berkas terunggah lengkap dengan struktur subfoldernya.
 - [ ] Download berkas melalui streaming PHP — header `X-Content-Type-Options: nosniff` dan `Cache-Control: private, no-store` terterapkan.
 - [ ] Hapus berkas di folder dengan `can_delete = 1` — berhasil, berkas hilang dari daftar dan pindah ke trash `_hapus`.
 - [ ] Setiap upload/download/hapus tercatat di `audit_logs` dengan action yang sesuai.

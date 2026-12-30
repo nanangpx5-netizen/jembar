@@ -32,8 +32,8 @@ Agar perangkat lain di Wi-Fi LAN bisa membuka `http://jembar.test`:
 
 | Role | Username | Kewenangan |
 |---|---|---|
-| `superadmin` | `superadmin` | Akses semua folder, lihat log aktivitas, kelola akun `admin` & `tim` |
-| `admin` | `admin` | Akses semua folder, lihat log aktivitas, buat & kelola akun `tim` saja |
+| `superadmin` | `superadmin` | Akses semua folder, lihat log aktivitas, kelola akun `admin`, `tim`, & `viewer` |
+| `admin` | `admin` | Akses semua folder, lihat log aktivitas, buat & kelola akun `tim` & `viewer` |
 | `tim` | `tim_umum` | Tim Kerja Umum (`Umum` & `Bersama`) |
 | `tim` | `tim_produksi` | Tim Kerja Statistik Produksi (`Statistik-Produksi` & `Bersama`) |
 | `tim` | `tim_distribusi` | Tim Kerja Statistik Distribusi (`Statistik-Distribusi` & `Bersama`) |
@@ -41,6 +41,7 @@ Agar perangkat lain di Wi-Fi LAN bisa membuka `http://jembar.test`:
 | `tim` | `tim_pengolahan` | Tim Kerja Pengolahan dan Layanan Statistik (`Pengolahan-Layanan` & `Bersama`) |
 | `tim` | `tim_sektoral` | Tim Kerja Pembinaan & Evaluasi Statistik Sektoral (`Pembinaan-Sektoral` & `Bersama`) |
 | `tim` | `tim_zi_sakip` | Tim Kerja ZI & SAKIP (`ZI-SAKIP` & `Bersama`) |
+| `viewer` | `viewer` | Baca-saja semua folder aktif (kecuali Folder Hapus): lihat, cari, pratinjau & unduh; tidak dapat upload/ubah/hapus dan tanpa akses Trash, Kelola Pengguna, maupun Backup |
 
 3. Setelah selesai bekerja, selalu klik **Logout** di pojok kanan atas agar sesi ditutup aman.
 
@@ -74,18 +75,18 @@ Agar perangkat lain di Wi-Fi LAN bisa membuka `http://jembar.test`:
 - Pada form **Upload Berkas**, Anda dapat memilih lebih dari satu berkas sekaligus (multi-seleksi). Setelah klik **Upload Berkas**, bar progres menampilkan persentase pengunggahan secara real-time. Hasil upload ditampilkan sebagai notifikasi setelah selesai. Setiap berkas yang namanya sudah tersimpan akan diberi sufiks `(1)`, `(2)`, dan seterusnya.
 
 ### G. Mengunggah Seluruh Folder (Rekursif)
-- Klik tombol **Upload Folder** di toolbar (di samping Upload Berkas). Pilih satu folder dari komputer; semua berkas dan sub-folder di dalamnya akan diunggah dengan struktur direktori yang sama di storage server. Setiap berkas divalidasi (format, ukuran, dan keamanan path) sebelum disimpan. Progres pengunggahan ditampilkan secara real-time.
+- Klik tombol **Upload Folder** di toolbar (di samping Upload Berkas). Pilih satu folder dari komputer; semua berkas dan sub-folder di dalamnya akan diunggah dengan struktur direktori yang sama di storage server. Setiap berkas divalidasi (keamanan path dan larangan format skrip/kode server) sebelum disimpan, tanpa batas ukuran aplikasi (mengikuti konfigurasi server). Progres pengunggahan ditampilkan secara real-time.
 
 
 ### D. Manajemen Akun & Izin Folder (`superadmin` & `admin`)
 1. Klik tautan **Kelola Pengguna** di header Dashboard (`/users`).
 2. **Membuat Akun Baru**:
-   - `superadmin` dapat memilih role **`tim`** atau **`admin`**.
-   - `admin` hanya dapat membuat akun dengan role **`tim`** (percobaan eskalasi ke `admin`/`superadmin` ditolak `403` dan dicatat di log).
-   - Untuk akun `tim`, centang izin folder (`baca`, `tulis`, `hapus`) sesuai kebutuhan tim.
+   - `superadmin` dapat memilih role **`tim`**, **`admin`**, atau **`viewer`**.
+   - `admin` hanya dapat membuat akun dengan role **`tim`** atau **`viewer`** (percobaan eskalasi ke `admin`/`superadmin` ditolak `403` dan dicatat di log).
+   - Untuk akun `tim`, centang izin folder (`baca`, `tulis`, `hapus`) sesuai kebutuhan tim. Akun `viewer` tidak memerlukan centang izin folder: otomatis baca-saja ke semua folder aktif kecuali Folder Hapus.
 3. **Memperbarui Izin Folder Tim**: gunakan panel **Hak Akses Folder Tim** untuk mengubah hak `baca`/`tulis`/`hapus` kapan saja, lalu klik **Simpan Perubahan Izin**.
 4. **Ubah Password & Hapus Akun**:
-   - Di tab **Daftar Akun**, klik **Ubah Password** (minimal 10 karakter). `superadmin` dapat mengubah password akun `admin`, `tim`, maupun dirinya sendiri; `admin` hanya dapat mengubah password akun `tim`. Password hasil reset manager wajib diganti pemilik akun saat login berikutnya. Semua pengguna juga dapat mengganti password-nya sendiri melalui menu **Ganti Password** di sidebar kapan saja. Khusus Ketua Tim (role `tim`) berlaku ketentuan tegas: Ketua Tim hanya dapat mengubah password akunnya sendiri melalui menu **Ganti Password** (`/account/password`, wajib memasukkan password saat ini), dan **tidak dapat** mengubah password Ketua Tim lain — percobaan melalui halaman Kelola Pengguna (`/users/password`) maupun manipulasi parameter akun pada formulir Ganti Password ditolak `403 Forbidden` dan dicatat sebagai `denied` di audit log. Reset password Ketua Tim oleh pihak lain hanya dapat dilakukan `admin` atau `superadmin`.
+   - Di tab **Daftar Akun**, klik **Ubah Password** (minimal 10 karakter). `superadmin` dapat mengubah password akun `admin`, `tim`, `viewer`, maupun dirinya sendiri; `admin` hanya dapat mengubah password akun `tim` dan `viewer`. Password hasil reset manager wajib diganti pemilik akun saat login berikutnya. Semua pengguna juga dapat mengganti password-nya sendiri melalui menu **Ganti Password** di sidebar kapan saja. Khusus Ketua Tim (role `tim`) dan `viewer` berlaku ketentuan tegas: keduanya hanya dapat mengubah password akunnya sendiri melalui menu **Ganti Password** (`/account/password`, wajib memasukkan password saat ini), dan **tidak dapat** mengubah password Ketua Tim lain — percobaan melalui halaman Kelola Pengguna (`/users/password`) maupun manipulasi parameter akun pada formulir Ganti Password ditolak `403 Forbidden` dan dicatat sebagai `denied` di audit log. Reset password Ketua Tim oleh pihak lain hanya dapat dilakukan `admin` atau `superadmin`.
    - Tombol **Hapus** hanya tersedia bagi `superadmin` (tidak dapat menghapus akunnya sendiri) dan dicatat ke log audit.
 5. **Share Selektif di Folder Bersama (`superadmin` & `admin`)**:
    - Di Folder Bersama, klik menu **⋯** pada baris berkas/folder lalu pilih **🔗 Bagikan**. Centang akun Ketua Tim (role `tim`) yang boleh mengakses item tersebut beserta izinnya per tim (**Baca**, **Tulis**, **Hapus**), lalu klik **Simpan Share**. Item yang dibagikan khusus ditandai 🔒 **Terbatas**.
