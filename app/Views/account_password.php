@@ -21,6 +21,7 @@ ob_start();
 
 <section style="max-width:480px;">
   <h2 style="margin:0 0 12px;">Ganti Password</h2>
+  <p style="font-size:.85rem;color:var(--muted);margin:0 0 14px;">Halaman ini hanya mengubah password akun Anda sendiri. Ketua Tim tidak dapat mengubah password Ketua Tim lain; reset password akun lain hanya dapat dilakukan admin/superadmin melalui menu Kelola Pengguna.</p>
   <form action="/account/password" method="post">
     <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>">
     <div class="form-group">

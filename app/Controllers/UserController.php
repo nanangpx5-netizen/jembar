@@ -213,15 +213,11 @@ class UserController
             exit;
         }
 
-        if ($actorRole === 'admin') {
-            if ((string)$target['role'] !== 'tim') {
-                jembar_audit_log($this->pdo, $actorId, null, 'denied', null, 'Ubah password user non-tim ditolak');
-                http_response_code(403);
-                echo 'Forbidden';
-                return;
-            }
-        } elseif ((string)$target['role'] === 'superadmin' && $targetId !== $actorId) {
-            jembar_audit_log($this->pdo, $actorId, null, 'denied', null, 'Ubah password superadmin lain ditolak');
+        // Policy terpusat: admin hanya akun tim; superadmin tidak untuk
+        // superadmin lain; tim (Ketua Tim) tidak pernah via endpoint manager
+        // ini — Ketua Tim hanya mengganti passwordnya sendiri di /account/password.
+        if (!$this->userModel->canResetPassword($actorId, $actorRole, $targetId, (string)$target['role'])) {
+            jembar_audit_log($this->pdo, $actorId, null, 'denied', 'user:' . (string)$target['username'], 'Ubah password ditolak (actor=' . $actorRole . ', target=' . (string)$target['role'] . ')');
             http_response_code(403);
             echo 'Forbidden';
             return;

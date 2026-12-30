@@ -120,6 +120,17 @@ class AuthController
             echo 'CSRF invalid';
             return;
         }
+        // Self-service hanya untuk akun sendiri: target selalu berasal dari
+        // sesi. Parameter user_id yang menunjuk akun lain (mis. Ketua Tim
+        // lain) ditolak eksplisit dan dicatat sebagai 'denied'.
+        $actorId = (int)$user['id'];
+        if (isset($_POST['user_id']) && !$this->userModel->canChangeOwnPassword($actorId, (int)$_POST['user_id'])) {
+            jembar_audit_log($this->pdo, $actorId, null, 'denied', null, 'Percobaan mengubah password akun lain via /account/password ditolak');
+            http_response_code(403);
+            echo 'Forbidden';
+            exit;
+        }
+
         $old = (string)($_POST['old_password'] ?? '');
         $new = (string)($_POST['new_password'] ?? '');
         $confirm = (string)($_POST['confirm_password'] ?? '');

@@ -61,6 +61,38 @@ class UserModel
         return false;
     }
 
+    /**
+     * Ganti password sendiri (self-service, POST /account/password):
+     * akun hanya boleh diubah oleh pemiliknya sendiri. Berlaku untuk semua
+     * role termasuk Ketua Tim (role 'tim') — tidak pernah untuk akun lain.
+     */
+    public function canChangeOwnPassword(int $actorId, int $targetId): bool
+    {
+        return $actorId > 0 && $actorId === $targetId;
+    }
+
+    /**
+     * Reset password akun lain oleh manager (POST /users/password):
+     * - superadmin: boleh untuk admin/tim dan dirinya sendiri, TIDAK untuk superadmin lain.
+     * - admin: hanya untuk akun 'tim' (Ketua Tim).
+     * - tim (Ketua Tim): tidak pernah — Ketua Tim hanya bisa mengganti
+     *   passwordnya sendiri via canChangeOwnPassword(), tidak bisa mereset
+     *   password Ketua Tim lain.
+     */
+    public function canResetPassword(int $actorId, string $actorRole, int $targetId, string $targetRole): bool
+    {
+        if ($actorId <= 0) {
+            return false;
+        }
+        if ($actorRole === 'superadmin') {
+            return !($targetRole === 'superadmin' && $targetId !== $actorId);
+        }
+        if ($actorRole === 'admin') {
+            return $targetRole === 'tim';
+        }
+        return false;
+    }
+
     public function createUser(string $username, string $fullName, string $passwordPlain, string $role = 'tim'): int
     {
         if (!in_array($role, ['superadmin', 'admin', 'tim'], true)) {

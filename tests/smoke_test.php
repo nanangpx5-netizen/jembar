@@ -36,6 +36,13 @@ check('superadmin->admin', $um->canManageRole('superadmin','admin') === true);
 check('admin->tim', $um->canManageRole('admin','tim') === true);
 check('admin->admin', $um->canManageRole('admin','admin') === false);
 check('tim->tim', $um->canManageRole('tim','tim') === false);
+// Password Ketua Tim (role tim): hanya sendiri, tidak bisa reset Ketua Tim lain
+check('tim ganti password sendiri', $um->canChangeOwnPassword(10,10) === true);
+check('tim tidak ganti password tim lain', $um->canChangeOwnPassword(10,11) === false);
+check('tim tidak reset password ketua tim lain', $um->canResetPassword(10,'tim',11,'tim') === false);
+check('admin reset password tim', $um->canResetPassword(2,'admin',10,'tim') === true);
+check('admin tidak reset password admin', $um->canResetPassword(2,'admin',3,'admin') === false);
+check('superadmin tidak reset superadmin lain', $um->canResetPassword(1,'superadmin',99,'superadmin') === false);
 
 // c) FolderModel
 $fm = new FolderModel($pdo);
