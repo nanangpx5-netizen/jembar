@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 class FileModel
 {
+    /** Installer Windows (.msi/.exe): hanya superadmin/admin (mis. GlobalProtect), tanpa batas ukuran aplikasi. */
+    public const INSTALLER_EXTENSIONS = ['msi', 'exe'];
+
     private string $storageRoot;
 
     public function __construct(private PDO $pdo, string $storageRoot = 'D:/Drive BPS Jember')
@@ -312,28 +315,44 @@ class FileModel
         return $name;
     }
 
+    /**
+     * Berbasis blacklist: semua jenis file diizinkan kecuali ekstensinya
+     * terdaftar di JEMBAR_UPLOAD_BLACKLIST (kode server, skrip aktif,
+     * konfigurasi server). File tanpa ekstensi juga diizinkan kecuali
+     * nama berbahaya (mis. .htaccess). Installer .exe/.msi ditangani
+     * khusus di validateUpload() (khusus admin).
+     */
     public function isAllowedExtension(string $filename): bool
     {
-        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
-        if ($ext === '' || in_array($ext, JEMBAR_UPLOAD_BLACKLIST ?? [], true)) {
+        $baseName = strtolower(basename(str_replace('\\', '/', $filename)));
+        if (in_array($baseName, ['htaccess', 'web.config', 'php.ini'], true)) {
             return false;
         }
-        return in_array($ext, JEMBAR_UPLOAD_WHITELIST ?? [], true);
+        $ext = strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+        if ($ext !== '' && in_array($ext, JEMBAR_UPLOAD_BLACKLIST ?? [], true)) {
+            return false;
+        }
+        return true;
     }
 
-    public function validateUpload(array $file, int $maxBytes = 26214400): array
+    public function validateUpload(array $file, int $maxBytes = 0, bool $allowInstaller = false): array
     {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
             return ['ok' => false, 'error' => 'Upload error', 'safe_name' => '', 'mime' => ''];
-        }
-        $size = (int)($file['size'] ?? 0);
-        if ($size <= 0 || $size > $maxBytes) {
-            return ['ok' => false, 'error' => 'Ukuran file tidak valid', 'safe_name' => '', 'mime' => ''];
         }
         $original = (string)($file['name'] ?? '');
         $safe = $this->sanitizeFileName($original);
         if ($safe === '') {
             return ['ok' => false, 'error' => 'Nama file tidak valid', 'safe_name' => '', 'mime' => ''];
+        }
+        $ext = strtolower(pathinfo($safe, PATHINFO_EXTENSION));
+        $isInstaller = in_array($ext, self::INSTALLER_EXTENSIONS, true);
+        $size = (int)($file['size'] ?? 0);
+        // $maxBytes=0 (default) berarti tanpa batas ukuran di lapisan aplikasi;
+        // batas yang berlaku hanya dari konfigurasi server PHP (upload_max_filesize/post_max_size).
+        // Nilai >0 tetap dihormati bila pemanggil menetapkannya secara eksplisit.
+        if ($maxBytes > 0 && $size > $maxBytes) {
+            return ['ok' => false, 'error' => 'Ukuran file melebihi batas maksimal ' . (int)round($maxBytes / 1048576) . ' MB', 'safe_name' => '', 'mime' => ''];
         }
         $parts = explode('.', $safe);
         if (count($parts) > 2) {
@@ -343,7 +362,12 @@ class FileModel
                 }
             }
         }
-        if (!$this->isAllowedExtension($safe)) {
+        // Installer (.msi/.exe) di luar whitelist umum: hanya untuk superadmin/admin.
+        if ($isInstaller) {
+            if (!$allowInstaller) {
+                return ['ok' => false, 'error' => 'Ekstensi tidak diizinkan', 'safe_name' => '', 'mime' => ''];
+            }
+        } elseif (!$this->isAllowedExtension($safe)) {
             return ['ok' => false, 'error' => 'Ekstensi tidak diizinkan', 'safe_name' => '', 'mime' => ''];
         }
         $tmp = (string)($file['tmp_name'] ?? '');
@@ -374,8 +398,9 @@ class FileModel
             'jpg' => ['image/jpeg'],
             'jpeg' => ['image/jpeg'],
             'png' => ['image/png'],
+            'msi' => ['application/x-msi', 'application/octet-stream'],
+            'exe' => ['application/x-dosexec', 'application/x-msdownload', 'application/x-executable', 'application/octet-stream'],
         ];
-        $ext = strtolower(pathinfo($safe, PATHINFO_EXTENSION));
         if (isset($allowedMimes[$ext]) && $mime !== '' && !in_array($mime, $allowedMimes[$ext], true)) {
             // application/octet-stream hanya ditoleransi untuk format Office lawas
             // (doc/xls/ppt) yang memang biner dan sering tidak terdeteksi finfo dengan tepat.

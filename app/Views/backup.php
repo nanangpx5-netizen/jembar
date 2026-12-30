@@ -28,7 +28,7 @@ function jembar_format_size(int $bytes): string {
   <p style="font-size:.88rem;color:var(--muted);margin-bottom:16px;">Backup mencakup dump database MySQL dan salinan berkas storage. Simpan di luar direktori web root.</p>
 
   <div style="display:flex;gap:8px;margin-bottom:16px;align-items:flex-start;">
-    <form action="/backup/create" method="post" style="display:flex;gap:8px;align-items:center;">
+    <form action="/backup" method="post" style="display:flex;gap:8px;align-items:center;">
       <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>">
       <input type="text" name="label" placeholder="Label backup (opsional)" style="padding:6px 10px;font-size:.88rem;border:1px solid var(--border);border-radius:6px;min-width:220px;">
       <button type="submit" class="btn btn-primary">Buat Backup Sekarang</button>

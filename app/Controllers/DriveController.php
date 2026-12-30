@@ -390,7 +390,7 @@ class DriveController
         $uploaded = [];
         $errors = [];
         foreach ($files as $file) {
-            $result = $this->fileModel->validateUpload($file, 26214400);
+            $result = $this->fileModel->validateUpload($file, 0, in_array($role, ['superadmin', 'admin'], true));
             if (!($result['ok'] ?? false)) {
                 $errors[] = (string)($file['name'] ?? 'berkas') . ': ' . (string)($result['error'] ?? 'berkas tidak valid');
                 continue;
@@ -564,7 +564,7 @@ class DriveController
                 $dirPortion = '';
             }
 
-            $result = $this->fileModel->validateUpload($file, 26214400);
+            $result = $this->fileModel->validateUpload($file, 0, in_array($role, ['superadmin', 'admin'], true));
             if (!$result['ok']) {
                 $errors[] = $fileName . ': ' . (string)($result['error'] ?? 'berkas tidak valid');
                 continue;
@@ -1027,14 +1027,33 @@ class DriveController
             echo 'Nama baru tidak valid';
             return;
         }
-        $target = jembar_guard_path($base, $relative);
+        // UI mengirim path penuh item ("Sub/lama.txt") + old_name ("lama.txt").
+        // Turunkan folder induknya; bila path hanya berisi folder induk
+        // (basename != old_name), gunakan path apa adanya.
+        $relativeNorm = trim(str_replace('\\', '/', $relative), '/');
+        if ($relativeNorm !== '' && basename($relativeNorm) === $oldName) {
+            $parentRel = dirname($relativeNorm);
+            if ($parentRel === '.' || $parentRel === '/') {
+                $parentRel = '';
+            }
+        } else {
+            $parentRel = $relativeNorm;
+        }
+        $itemName = basename(str_replace('\\', '/', $oldName));
+        if ($itemName === '' || $itemName === '.' || $itemName === '..') {
+            http_response_code(400);
+            echo 'Nama tidak valid';
+            return;
+        }
+        $fullRel = $parentRel !== '' ? $parentRel . '/' . $itemName : $itemName;
+        $target = jembar_guard_path($base, $parentRel);
         if ($target === null) {
             jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Path tidak valid');
             http_response_code(403);
             echo 'Forbidden';
             return;
         }
-        $src = rtrim($target, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $oldName;
+        $src = rtrim($target, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $itemName;
         if (!is_file($src) && !is_dir($src)) {
             http_response_code(404);
             echo 'Berkas/folder tidak ditemukan';
@@ -1064,7 +1083,7 @@ class DriveController
             return;
         }
         if (!@rename($src, $dest)) {
-            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative . '/' . $oldName, 'Gagal rename');
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $fullRel, 'Gagal rename');
             http_response_code(500);
             echo 'Gagal mengganti nama';
             return;
@@ -1074,9 +1093,9 @@ class DriveController
             $canonDest = ($parentRel === '.' || $parentRel === '') ? $safeNew : str_replace('\\', '/', $parentRel) . '/' . $safeNew;
             $this->folderModel->moveSharePath($folderId, $canonSrc, $canonDest);
         }
-        jembar_audit_log($this->pdo, $userId, $folderId, 'rename', ($relative !== '' ? $relative . '/' : '') . $oldName . ' -> ' . $safeNew, 'Rename ' . ($isDir ? 'folder' : 'berkas'));
+        jembar_audit_log($this->pdo, $userId, $folderId, 'rename', $fullRel . ' -> ' . $safeNew, 'Rename ' . ($isDir ? 'folder' : 'berkas'));
         $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Nama berhasil diubah menjadi "' . e($safeNew) . '".'];
-        $back = $relative !== '' && $relative !== '.' ? dirname($relative) : '';
+        $back = $parentRel;
         $redirect = '/folder/' . $folderId;
         if ($back !== '' && $back !== '.') {
             $redirect .= '?path=' . rawurlencode($back);

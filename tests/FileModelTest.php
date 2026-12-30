@@ -49,10 +49,17 @@ class FileModelTest extends TestCase
         $this->assertFalse($r['ok'] ?? true);
     }
 
-    public function testValidateUploadRejectsOversized(): void
+    public function testValidateUploadHasNoAppSizeLimitByDefault(): void
     {
+        // Tanpa batas ukuran aplikasi: berkas puluhan GB lolos tahap ukuran
+        // (berhenti di cek is_uploaded_file karena tmp_name bukan upload sungguhan).
+        $r = $this->fm->validateUpload(['name' => 'big.pdf', 'size' => 53687091200, 'error' => UPLOAD_ERR_OK, 'tmp_name' => '/nonexistent']);
+        $this->assertSame('File upload tidak valid', $r['error'] ?? '');
+
+        // Batas eksplisit >0 tetap dihormati bila pemanggil menetapkannya.
         $r = $this->fm->validateUpload(['name' => 'big.pdf', 'size' => 30000000, 'error' => UPLOAD_ERR_OK, 'tmp_name' => '/nonexistent'], 26214400);
         $this->assertFalse($r['ok'] ?? true);
+        $this->assertStringStartsWith('Ukuran file melebihi batas maksimal', (string)($r['error'] ?? ''));
     }
 
     public function testResolveExistingFileRejectsPathTraversal(): void

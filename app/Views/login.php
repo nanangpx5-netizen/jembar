@@ -284,7 +284,7 @@ $host = isset($_SERVER['HTTP_HOST']) ? (string)$_SERVER['HTTP_HOST'] : 'jembar.t
       </ul>
     </div>
     <div class="auth-brand-foot">
-      Patuh SOP Internal &amp; UU No. 16 Tahun 1997 tentang Statistik
+      Arsip Rapi, Kerja Efektif, Pelayanan Berkualitas
     </div>
   </aside>
 

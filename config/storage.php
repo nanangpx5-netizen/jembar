@@ -3,14 +3,26 @@ declare(strict_types=1);
 
 define('STORAGE_ROOT', getenv('JEMBAR_STORAGE_ROOT') ?: 'D:/Drive BPS Jember');
 
+// Whitelist lama dipertahankan untuk kompatibilitas, tetapi tidak lagi
+// dipakai sebagai pembatas upload: kini berbasis blacklist (semua jenis
+// file diizinkan kecuali ekstensinya terdaftar di JEMBAR_UPLOAD_BLACKLIST).
 define('JEMBAR_UPLOAD_WHITELIST', [
     'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'csv', 'txt', 'rtf',
     'odt', 'ods', 'odp', 'zip', 'jpg', 'jpeg', 'png',
 ]);
 
 define('JEMBAR_UPLOAD_BLACKLIST', [
-    'php', 'php3', 'php4', 'php5', 'phtml', 'phar', 'exe', 'bat', 'cmd',
-    'ps1', 'sh', 'vbs', 'js', 'html', 'htm', 'svg', 'htaccess', 'ini',
+    // Kode server (tidak pernah boleh diupload siapa pun)
+    'php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar',
+    'jsp', 'jspx', 'asp', 'aspx', 'ashx', 'cfm', 'cgi', 'pl', 'py', 'pyc', 'rb', 'shtml',
+    // Konten web aktif / skrip browser
+    'html', 'htm', 'xhtml', 'hta', 'js', 'mjs', 'cjs', 'svg',
+    // Skrip shell & otomasasi
+    'bat', 'cmd', 'ps1', 'sh', 'bash', 'zsh', 'vbs', 'vbe', 'jse', 'wsf', 'wsh',
+    // Executable & pintasan berisiko (exe/msi via jalur installer khusus admin di FileModel)
+    'exe', 'scr', 'com', 'dll', 'jar', 'war', 'lnk', 'reg', 'inf', 'msc',
+    // Konfigurasi server
+    'ini', 'htaccess',
 ]);
 
 function jembar_normalize_slash(string $path): string

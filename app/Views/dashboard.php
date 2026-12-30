@@ -140,21 +140,6 @@ ob_start();
   .act-more{background:#fff;color:#475569;border-color:#cbd5e1;padding:5px 8px;font-weight:700;letter-spacing:1px}
   .act-more:hover{background:#f1f5f9;color:#0f172a}
   .act-more-wrap{position:relative;display:inline-block}
-  .act-menu{position:absolute;right:0;top:calc(100% + 4px);min-width:170px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 10px 25px rgba(15,23,42,.12);padding:5px;z-index:60}
-  .act-menu-item{display:block;width:100%;text-align:left;background:transparent;border:none;border-radius:6px;padding:7px 10px;font-size:.82rem;font-weight:500;color:#1e293b;cursor:pointer}
-  .act-menu-item:hover{background:#f1f5f9}
-  .act-menu-item.act-danger{color:#b91c1c}
-  .act-menu-item.act-danger:hover{background:#fef2f2}
-  .act-menu-sep{height:1px;background:#e2e8f0;margin:4px 0}
-  .action-group{display:inline-flex;align-items:center;gap:6px;flex-wrap:nowrap}
-  .act-btn{display:inline-flex;align-items:center;justify-content:center;padding:5px 10px;border-radius:6px;font-size:.8rem;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer;border:1px solid transparent;transition:background .15s,border-color .15s}
-  .act-neutral{background:#f8fafc;color:#1e293b;border-color:#cbd5e1}
-  .act-neutral:hover{background:#f1f5f9;border-color:#94a3b8}
-  .act-primary{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
-  .act-primary:hover{background:#dbeafe}
-  .act-more{background:#fff;color:#475569;border-color:#cbd5e1;padding:5px 8px;font-weight:700;letter-spacing:1px}
-  .act-more:hover{background:#f1f5f9;color:#0f172a}
-  .act-more-wrap{position:relative;display:inline-block}
   .act-menu{position:fixed;min-width:176px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;box-shadow:0 10px 25px rgba(15,23,42,.14);padding:5px;z-index:9999}
   .act-menu-item{display:block;width:100%;text-align:left;background:transparent;border:none;border-radius:6px;padding:7px 10px;font-size:.82rem;font-weight:500;color:#1e293b;cursor:pointer}
   .act-menu-item:hover{background:#f1f5f9}
@@ -435,12 +420,13 @@ ob_start();
               <input type="hidden" name="folder_id" value="<?= e($current_folder_id) ?>">
               <input type="hidden" name="sub_path" value="<?= e($current_path) ?>">
               <div class="form-group">
-                <label for="upload_file">Pilih berkas (bebberapa diperbolehkan)</label>
+                <label for="upload_file">Pilih berkas (beberapa diperbolehkan)</label>
                 <div class="drop-zone" id="dropZone" onclick="document.getElementById('upload_file').click()">
                   <input type="file" id="upload_file" name="file[]" multiple required style="display:none;">
                   <p style="margin:0 0 8px 0;font-size:.9rem;color:var(--muted);">Seret berkas ke sini, atau klik untuk memilih</p>
                   <div id="selectedFileName" class="file-name">Belum ada berkas dipilih</div>
                 </div>
+                <p style="font-size:.8rem;color:var(--muted);margin-top:6px;">Semua jenis file dapat diunggah tanpa batas ukuran aplikasi (mengikuti batas server), kecuali kode/skrip server (.php/.html/.js/.sh, dll.). Installer .msi/.exe khusus admin.</p>
               </div>
               <div id="uploadProgress" class="progress" style="display:none;"><div class="progress-bar"></div></div>
               <div id="uploadResult" style="margin-top:8px;font-size:.85rem;min-height:1.2em;"></div>
@@ -1416,23 +1402,6 @@ function openShareModal(path) {
         bodyEl.appendChild(p);
       });
   }
-
-  function closeAllRowMenus() {
-    document.querySelectorAll('.act-menu').forEach(function (m) { m.hidden = true; });
-  }
-
-  function toggleRowMenu(ev, btn) {
-    ev.stopPropagation();
-    var menu = btn.nextElementSibling;
-    if (!menu) return;
-    var wasHidden = menu.hidden;
-    closeAllRowMenus();
-    menu.hidden = !wasHidden;
-  }
-
-  document.addEventListener('click', function () {
-    closeAllRowMenus();
-  });
 
   function closeAllRowMenus() {
     document.querySelectorAll('.act-menu').forEach(function (m) { m.hidden = true; });
