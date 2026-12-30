@@ -39,6 +39,7 @@ upload_max_filesize = 128G
 post_max_size = 0
 max_input_time = -1
 upload_tmp_dir = "D:/Temp/jembar-upload"
+max_file_uploads = 10000
 max_execution_time = 36000
 session.cookie_httponly = 1
 session.cookie_secure = 0        # Set 1 jika pakai HTTPS (reverse proxy)

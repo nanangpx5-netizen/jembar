@@ -449,7 +449,7 @@ ob_start();
               <div class="form-group">
                 <label for="folder_upload_input">Pilih folder</label>
                 <div class="drop-zone" id="folderDropZone" onclick="document.getElementById('folder_upload_input').click()">
-                  <input type="file" id="folder_upload_input" webkitdirectory directory multiple required style="display:none;">
+                  <input type="file" id="folder_upload_input" webkitdirectory directory multiple style="display:none;">
                   <p style="margin:0 0 8px 0;font-size:.9rem;color:var(--muted);">Klik untuk memilih folder, atau seret folder ke sini</p>
                   <div id="selectedFolderName" class="file-name">Belum ada folder dipilih</div>
                 </div>
@@ -458,7 +458,7 @@ ob_start();
               <div id="folderUploadResult" style="margin-top:8px;font-size:.85rem;min-height:1.2em;"></div>
               <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
                 <button type="button" class="btn btn-ghost" onclick="closeFolderUploadModal()">Batal</button>
-                <button type="button" id="folderUploadSubmitBtn" class="btn btn-primary">Upload Folder</button>
+                <button type="submit" id="folderUploadSubmitBtn" class="btn btn-primary">Upload Folder</button>
               </div>
             </form>
           </div>
