@@ -63,6 +63,60 @@ class FolderModelTest extends TestCase
         $this->assertNull($this->fm->findAccessibleFolderById($fProd, $tuId, 'tim'));
     }
 
+    public function testShareLegacyAllowWithoutRestrictions(): void
+    {
+        // Tanpa baris share: mengikuti izin folder induk (legacy) untuk semua tim.
+        $this->assertTrue($this->fm->canAccessSharedPath([], 101, 'tim', 'read', 'FolderRahasia'));
+        $this->assertTrue($this->fm->canAccessSharedPath([], 102, 'tim', 'write', 'file.txt'));
+        $this->assertTrue($this->fm->canAccessSharedPath([], 101, 'tim', 'read', ''));
+    }
+
+    public function testShareRestrictedFolderSubtree(): void
+    {
+        $restrictions = [
+            'FolderRahasia' => [
+                101 => ['can_read' => 1, 'can_write' => 1, 'can_delete' => 0],
+            ],
+        ];
+        // Tim penerima (101) boleh baca/tulis di seluruh subtree, tidak boleh hapus.
+        $this->assertTrue($this->fm->canAccessSharedPath($restrictions, 101, 'tim', 'read', 'FolderRahasia'));
+        $this->assertTrue($this->fm->canAccessSharedPath($restrictions, 101, 'tim', 'write', 'FolderRahasia/sub/berkas.txt'));
+        $this->assertFalse($this->fm->canAccessSharedPath($restrictions, 101, 'tim', 'delete', 'FolderRahasia/berkas.txt'));
+        // Tim lain (102) tidak boleh apa pun di subtree tersebut.
+        $this->assertFalse($this->fm->canAccessSharedPath($restrictions, 102, 'tim', 'read', 'FolderRahasia'));
+        $this->assertFalse($this->fm->canAccessSharedPath($restrictions, 102, 'tim', 'read', 'FolderRahasia/sub/berkas.txt'));
+        $this->assertFalse($this->fm->canAccessSharedPath($restrictions, 102, 'tim', 'write', 'FolderRahasia'));
+        // Di luar subtree yang dibatasi tetap legacy.
+        $this->assertTrue($this->fm->canAccessSharedPath($restrictions, 102, 'tim', 'read', 'FolderLain/berkas.txt'));
+        $this->assertTrue($this->fm->canAccessSharedPath($restrictions, 102, 'tim', 'read', 'FolderRahasia2/berkas.txt'));
+    }
+
+    public function testShareFileLevelAndAncestorGoverns(): void
+    {
+        $restrictions = [
+            'FolderRahasia' => [101 => ['can_read' => 1, 'can_write' => 0, 'can_delete' => 0]],
+            'FolderRahasia/berkas-khusus.txt' => [102 => ['can_read' => 1, 'can_write' => 1, 'can_delete' => 0]],
+            'file-terbatas.txt' => [102 => ['can_read' => 1, 'can_write' => 0, 'can_delete' => 0]],
+        ];
+        // Pembatasan folder induk berlaku untuk seluruh isi: share khusus pada
+        // anak di dalamnya tidak membuka akses selama induk dibatasi.
+        $this->assertFalse($this->fm->canAccessSharedPath($restrictions, 102, 'tim', 'read', 'FolderRahasia/berkas-khusus.txt'));
+        $this->assertTrue($this->fm->canAccessSharedPath($restrictions, 101, 'tim', 'read', 'FolderRahasia/berkas-khusus.txt'));
+        // Share pada file di root Bersama berlaku untuk file itu sendiri.
+        $this->assertTrue($this->fm->canAccessSharedPath($restrictions, 102, 'tim', 'read', 'file-terbatas.txt'));
+        $this->assertFalse($this->fm->canAccessSharedPath($restrictions, 101, 'tim', 'read', 'file-terbatas.txt'));
+        $this->assertFalse($this->fm->canAccessSharedPath($restrictions, 102, 'tim', 'write', 'file-terbatas.txt'));
+    }
+
+    public function testShareManagersAlwaysAllowed(): void
+    {
+        $restrictions = [
+            'FolderRahasia' => [101 => ['can_read' => 1, 'can_write' => 0, 'can_delete' => 0]],
+        ];
+        $this->assertTrue($this->fm->canAccessSharedPath($restrictions, 1, 'superadmin', 'delete', 'FolderRahasia/berkas.txt'));
+        $this->assertTrue($this->fm->canAccessSharedPath($restrictions, 2, 'admin', 'read', 'FolderRahasia'));
+    }
+
     private function getUserId(string $username): ?int
     {
         $stmt = $this->pdo->prepare('SELECT id FROM users WHERE username = :u');

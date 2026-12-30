@@ -243,6 +243,9 @@ switch ($route) {
     case 'webdav-url':
         if ($method === 'POST') { $webdavCtrl->issueUrl(); } else { http_response_code(405); }
         break;
+    case 'share':
+        if ($method === 'POST') { $drive->share(); } else { http_response_code(405); }
+        break;
     default:
         if (preg_match('#^dav/([A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)/(\d+)(?:/(.*))?$#', $route, $m)) {
             $webdavCtrl->handle($m[1], (int)$m[2], rawurldecode($m[3] ?? ''));

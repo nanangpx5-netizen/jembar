@@ -19,6 +19,9 @@ $error = isset($error) ? (string)$error : '';
 $success = isset($success) ? (string)$success : '';
 $csrf_token = isset($csrf_token) ? (string)$csrf_token : '';
 $is_adminish = in_array($role, ['superadmin', 'admin'], true);
+$can_share = isset($can_share) && $can_share === true;
+$share_restrictions = isset($share_restrictions) && is_array($share_restrictions) ? $share_restrictions : [];
+$share_tim_users = isset($share_tim_users) && is_array($share_tim_users) ? $share_tim_users : [];
 $activeFolderName = '';
 foreach ($folders as $f) {
     if ((string)($f['id'] ?? '') === $current_folder_id) {
@@ -327,6 +330,9 @@ ob_start();
                   $itemPath = $current_path !== '' ? ($current_path . '/' . $itemName) : $itemName;
                   $ext = strtolower((string)pathinfo($itemName, PATHINFO_EXTENSION));
                   $isDir = $itemType === 'dir';
+                  $itemEffWrite = isset($item['eff_write']) ? $item['eff_write'] === true : $can_write;
+                  $itemEffDelete = isset($item['eff_delete']) ? $item['eff_delete'] === true : $can_delete;
+                  $isRestricted = $can_share && isset($share_restrictions[$itemPath]);
                 ?>
                 <tr>
                   <td style="font-weight:500;">
@@ -334,6 +340,9 @@ ob_start();
                       <a href="/folder/<?= e($current_folder_id) ?>?path=<?= e(rawurlencode($itemPath)) ?>" class="ellipsis-name" title="<?= e($itemName) ?>" style="color:var(--text);text-decoration:none;">📂 <?= e($itemName) ?></a>
                     <?php else: ?>
                       <span class="ellipsis-name" title="<?= e($itemName) ?>">📄 <?= e($itemName) ?></span>
+                    <?php endif; ?>
+                    <?php if ($isRestricted): ?>
+                      <span class="badge" title="Akses item ini dibatasi hanya untuk tim terpilih (share Folder Bersama)" style="margin-left:6px;background:#fef3c7;color:#92400e;">🔒 Terbatas</span>
                     <?php endif; ?>
                   </td>
                   <td style="white-space:nowrap;">
@@ -347,17 +356,22 @@ ob_start();
                     <?php if ($isDir): ?>
                       <div class="action-group">
                         <a href="/folder/<?= e($current_folder_id) ?>?path=<?= e(rawurlencode($itemPath)) ?>" class="act-btn act-primary">Buka</a>
-                        <?php if ($can_write): ?>
+                        <?php if ($itemEffWrite || $can_share): ?>
                           <div class="act-more-wrap">
                             <button type="button" class="act-btn act-more" aria-label="Aksi lainnya" onclick="toggleRowMenu(event, this)">⋯</button>
                             <div class="act-menu" hidden>
-                              <button type="button" class="act-menu-item" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="1" onclick="closeAllRowMenus(); openRenameModal(this.dataset.name, this.dataset.path, '1')">Ubah Nama</button>
+                              <?php if ($itemEffWrite): ?>
+                                <button type="button" class="act-menu-item" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="1" onclick="closeAllRowMenus(); openRenameModal(this.dataset.name, this.dataset.path, '1')">Ubah Nama</button>
+                              <?php endif; ?>
+                              <?php if ($can_share): ?>
+                                <button type="button" class="act-menu-item" data-path="<?= e($itemPath) ?>" onclick="closeAllRowMenus(); openShareModal(this.dataset.path)">🔗 Bagikan</button>
+                              <?php endif; ?>
                             </div>
                           </div>
                         <?php endif; ?>
                       </div>
                     <?php else: ?>
-                      <?php $hasMore = $can_write || $can_delete || strtolower($ext) === 'csv'; ?>
+                      <?php $hasMore = $itemEffWrite || $itemEffDelete || $can_share || strtolower($ext) === 'csv'; ?>
                       <div class="action-group">
                         <button type="button" class="act-btn act-neutral" data-folder-id="<?= e($current_folder_id) ?>" data-path="<?= e($itemPath) ?>" onclick="openDocPreview(this.dataset.folderId, this.dataset.path)">Lihat</button>
                         <a href="/download?folder_id=<?= e($current_folder_id) ?>&amp;path=<?= e(rawurlencode($itemPath)) ?>" class="act-btn act-primary">Unduh</a>
@@ -366,17 +380,20 @@ ob_start();
                             <button type="button" class="act-btn act-more" aria-label="Aksi lainnya" onclick="toggleRowMenu(event, this)">⋯</button>
                             <div class="act-menu" hidden>
                               <?php if (strtolower($ext) === 'csv'): ?>
-                                <button type="button" class="act-menu-item" data-folder-id="<?= e($current_folder_id) ?>" data-path="<?= e($itemPath) ?>" onclick="closeAllRowMenus(); openCsvEditor(this.dataset.folderId, this.dataset.path)"><?= $can_write ? 'Edit CSV' : 'Lihat CSV' ?></button>
+                                <button type="button" class="act-menu-item" data-folder-id="<?= e($current_folder_id) ?>" data-path="<?= e($itemPath) ?>" onclick="closeAllRowMenus(); openCsvEditor(this.dataset.folderId, this.dataset.path)"><?= $itemEffWrite ? 'Edit CSV' : 'Lihat CSV' ?></button>
                               <?php endif; ?>
-                              <?php if ($can_write && class_exists('WebDavController') && WebDavController::isOfficeEditable($itemName)): ?>
+                              <?php if ($itemEffWrite && class_exists('WebDavController') && WebDavController::isOfficeEditable($itemName)): ?>
                                 <button type="button" class="act-menu-item" data-folder-id="<?= e($current_folder_id) ?>" data-path="<?= e($itemPath) ?>" onclick="closeAllRowMenus(); openLocalEdit(this.dataset.folderId, this.dataset.path)">Edit Lokal (Office)</button>
                               <?php endif; ?>
-                              <?php if ($can_write): ?>
+                              <?php if ($itemEffWrite): ?>
                                 <button type="button" class="act-menu-item" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="0" onclick="closeAllRowMenus(); openRenameModal(this.dataset.name, this.dataset.path, '0')">Ubah Nama</button>
                               <?php endif; ?>
-                              <?php if ($can_delete): ?>
+                              <?php if ($itemEffDelete): ?>
                                 <div class="act-menu-sep"></div>
                                 <button type="button" class="act-menu-item act-danger" data-name="<?= e($itemName) ?>" data-path="<?= e($itemPath) ?>" data-isdir="0" onclick="closeAllRowMenus(); openDeleteModal(this.dataset.name, this.dataset.path)">Hapus</button>
+                              <?php endif; ?>
+                              <?php if ($can_share): ?>
+                                <button type="button" class="act-menu-item" data-path="<?= e($itemPath) ?>" onclick="closeAllRowMenus(); openShareModal(this.dataset.path)">🔗 Bagikan</button>
                               <?php endif; ?>
                             </div>
                           </div>
@@ -499,6 +516,42 @@ ob_start();
           </form>
         </div>
       </div>
+
+      <?php if ($can_share): ?>
+      <div id="shareModal" class="modal-backdrop modal-confirm">
+        <div class="modal" style="width:min(640px,95vw);max-height:88vh;overflow:auto;">
+          <h3 style="margin:0 0 8px 0;font-size:1rem;">Bagikan Item (Folder Bersama)</h3>
+          <p style="margin:0 0 8px 0;">Item: <strong id="shareItemPathLabel" style="word-break:break-all;"></strong></p>
+          <p style="margin:0 0 12px 0;font-size:.82rem;color:var(--muted);">Centang tim yang <strong>boleh</strong> mengakses item ini beserta isinya (bila folder). Tim yang tidak dicentang tidak dapat melihat/mengakses item ini, meskipun memiliki izin Folder Bersama. Kosongkan semua centangan lalu Simpan untuk menghapus pembatasan (kembali mengikuti izin Folder Bersama). Admin/Superadmin selalu dapat mengakses.</p>
+          <form id="shareForm" action="/share" method="post">
+            <input type="hidden" name="csrf_token" value="<?= e($csrf_token) ?>">
+            <input type="hidden" name="folder_id" value="<?= e($current_folder_id) ?>">
+            <input type="hidden" name="path" id="shareItemPath">
+            <div style="border:1px solid var(--border);border-radius:var(--radius);padding:8px 12px;max-height:46vh;overflow:auto;">
+              <?php foreach ($share_tim_users as $tu): ?>
+                <?php $tuid = (int)($tu['id'] ?? 0); if ($tuid <= 0) { continue; } ?>
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);gap:10px;flex-wrap:wrap;">
+                  <span><strong><?= e((string)($tu['full_name'] ?? $tu['username'] ?? '')) ?></strong> <span style="color:var(--muted);font-size:.82rem;">(<?= e((string)($tu['username'] ?? '')) ?>)</span></span>
+                  <span style="display:flex;gap:12px;font-size:.85rem;">
+                    <label><input type="checkbox" class="share-perm share-read" data-uid="<?= $tuid ?>" name="shares[<?= $tuid ?>][can_read]" value="1" onchange="syncSharePerm(this)"> Baca</label>
+                    <label><input type="checkbox" class="share-perm share-write" data-uid="<?= $tuid ?>" name="shares[<?= $tuid ?>][can_write]" value="1" onchange="syncSharePerm(this)"> Tulis</label>
+                    <label><input type="checkbox" class="share-perm share-delete" data-uid="<?= $tuid ?>" name="shares[<?= $tuid ?>][can_delete]" value="1" onchange="syncSharePerm(this)"> Hapus</label>
+                  </span>
+                </div>
+              <?php endforeach; ?>
+              <?php if (empty($share_tim_users)): ?>
+                <p style="margin:8px 0;color:var(--muted);font-size:.85rem;">Belum ada akun tim aktif.</p>
+              <?php endif; ?>
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;">
+              <button type="button" class="btn btn-ghost" onclick="closeShareModal()">Batal</button>
+              <button type="submit" class="btn btn-primary">Simpan Share</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <script>var JEMBAR_SHARES = <?= json_encode((object)$share_restrictions, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?: '{}' ?>;</script>
+      <?php endif; ?>
     </div>
   </div>
 <?php endif; ?>
@@ -723,6 +776,34 @@ function openRenameModal(name, path, isDir) {
 }
 function closeRenameModal() {
   document.getElementById('renameModal').style.display = 'none';
+}
+function closeShareModal() {
+  var m = document.getElementById('shareModal');
+  if (m) { m.style.display = 'none'; }
+}
+function syncSharePerm(chk) {
+  var uid = chk.getAttribute('data-uid');
+  if (!uid) { return; }
+  var read = document.querySelector('.share-read[data-uid="' + uid + '"]');
+  var write = document.querySelector('.share-write[data-uid="' + uid + '"]');
+  var del = document.querySelector('.share-delete[data-uid="' + uid + '"]');
+  if (chk !== read && chk.checked && read) { read.checked = true; }
+  if (chk === read && !chk.checked) { if (write) { write.checked = false; } if (del) { del.checked = false; } }
+}
+function openShareModal(path) {
+  var modal = document.getElementById('shareModal');
+  if (!modal) { return; }
+  document.getElementById('shareItemPath').value = path;
+  document.getElementById('shareItemPathLabel').textContent = path;
+  document.querySelectorAll('.share-perm').forEach(function (c) { c.checked = false; });
+  var cur = (window.JEMBAR_SHARES || {})[path] || {};
+  Object.keys(cur).forEach(function (uid) {
+    var f = cur[uid] || {};
+    var r = document.querySelector('.share-read[data-uid="' + uid + '"]'); if (r && f.can_read) { r.checked = true; }
+    var w = document.querySelector('.share-write[data-uid="' + uid + '"]'); if (w && f.can_write) { w.checked = true; }
+    var d = document.querySelector('.share-delete[data-uid="' + uid + '"]'); if (d && f.can_delete) { d.checked = true; }
+  });
+  modal.style.display = 'flex';
 }
   (function () {
     var zone = document.getElementById('dropZone');

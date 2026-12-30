@@ -103,6 +103,32 @@ CREATE TABLE IF NOT EXISTS `audit_logs` (
   CONSTRAINT `fk_audit_folder` FOREIGN KEY (`folder_id`) REFERENCES `folders` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- ----------------------------------------------------------------------------
+-- 5. Tabel folder_shares (share selektif per item di Folder Bersama)
+--    Admin/superadmin membatasi berkas/subfolder tertentu di Folder Bersama
+--    hanya untuk akun tim pilihan dengan flag baca/tulis/hapus per akun.
+--    Item tanpa baris di sini tetap mengikuti folder_permissions folder induk.
+-- ----------------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `folder_shares` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `folder_id` BIGINT UNSIGNED NOT NULL,
+  `relative_path` VARCHAR(500) NOT NULL COMMENT 'Path relatif item di dalam folder induk, separator /, tanpa awalan /',
+  `user_id` BIGINT UNSIGNED NOT NULL COMMENT 'Akun tim penerima share',
+  `can_read` TINYINT(1) NOT NULL DEFAULT 1,
+  `can_write` TINYINT(1) NOT NULL DEFAULT 0,
+  `can_delete` TINYINT(1) NOT NULL DEFAULT 0,
+  `granted_by` BIGINT UNSIGNED NULL DEFAULT NULL COMMENT 'Admin/superadmin yang menetapkan share',
+  `created_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_folder_shares_path_user` (`folder_id`, `relative_path`, `user_id`),
+  KEY `idx_folder_shares_folder_path` (`folder_id`, `relative_path`),
+  KEY `idx_folder_shares_user` (`user_id`),
+  CONSTRAINT `fk_fshare_folder` FOREIGN KEY (`folder_id`) REFERENCES `folders` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_fshare_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `fk_fshare_grantor` FOREIGN KEY (`granted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 -- ============================================================================
 -- SEED AWAL (Dieksekusi oleh database/seed.php)
 -- Password TIDAK disimpan di file mana pun: seed membaca ENV per akun

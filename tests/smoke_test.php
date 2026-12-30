@@ -59,6 +59,14 @@ $fProd = (int)$pdo->query("SELECT id FROM folders WHERE physical_name='Statistik
 check('tim_umum read Umum', $fm->checkPermission($tuId,'read',$fUmum,'tim') === true);
 check('tim_umum no Statistik-Produksi', $fm->checkPermission($tuId,'read',$fProd,'tim') === false);
 check('admin checkPermission semua', $fm->checkPermission($adId,'read',$fProd,'admin') === true);
+// Share selektif Folder Bersama (FolderModel::canAccessSharedPath)
+$shareRes = ['FolderRahasia' => [101 => ['can_read'=>1,'can_write'=>1,'can_delete'=>0]]];
+check('share legacy tanpa pembatasan', $fm->canAccessSharedPath([],102,'tim','read','FolderRahasia') === true);
+check('share tim penerima baca subtree', $fm->canAccessSharedPath($shareRes,101,'tim','read','FolderRahasia/sub/berkas.txt') === true);
+check('share tim lain ditolak di subtree', $fm->canAccessSharedPath($shareRes,102,'tim','read','FolderRahasia') === false);
+check('share tim penerima tanpa flag hapus', $fm->canAccessSharedPath($shareRes,101,'tim','delete','FolderRahasia/berkas.txt') === false);
+check('share di luar subtree tetap legacy', $fm->canAccessSharedPath($shareRes,102,'tim','read','FolderLain') === true);
+check('share superadmin selalu boleh', $fm->canAccessSharedPath($shareRes,1,'superadmin','delete','FolderRahasia/berkas.txt') === true);
 $ziSakipId = uid($pdo,'tim_zi_sakip');
 $ziSakipFolders = $fm->getAccessibleFolders($ziSakipId,'tim');
 $ziSakipNames = array_column($ziSakipFolders,'physical_name');

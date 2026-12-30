@@ -3,6 +3,9 @@ declare(strict_types=1);
 
 class DriveController
 {
+    /** @var array<int,array> Cache pembatasan share per folder_id dalam satu request. */
+    private array $shareCache = [];
+
     public function __construct(private PDO $pdo, private UserModel $userModel, private FolderModel $folderModel, private FileModel $fileModel) {}
 
     private function requireLogin(): void
@@ -16,6 +19,39 @@ class DriveController
             header('Location: /account/password');
             exit;
         }
+    }
+
+    private function isBersamaFolder(array $folder): bool
+    {
+        return (string)($folder['slug'] ?? '') === 'bersama';
+    }
+
+    private function shareRestrictions(int $folderId): array
+    {
+        if (!isset($this->shareCache[$folderId])) {
+            $this->shareCache[$folderId] = $this->folderModel->getShareRestrictions($folderId);
+        }
+        return $this->shareCache[$folderId];
+    }
+
+    /** Share selektif hanya berlaku di Folder Bersama; folder lain selalu lolos (izin folder induk). */
+    private function shareAllows(array $folder, int $userId, string $role, string $action, string $path): bool
+    {
+        if (!$this->isBersamaFolder($folder)) {
+            return true;
+        }
+        return $this->folderModel->canAccessSharedPath($this->shareRestrictions((int)$folder['id']), $userId, $role, $action, $path);
+    }
+
+    /** Path relatif kanonis (kasus huruf asli filesystem) dari target yang sudah lolos PathGuard. */
+    private function canonicalRel(string $base, string $target): string
+    {
+        $realBase = realpath($base);
+        $realTarget = realpath($target);
+        if ($realBase === false || $realTarget === false) {
+            return trim(str_replace('\\', '/', $target), '/');
+        }
+        return FolderModel::relativePath($realBase, $realTarget);
     }
 
     /** Pindahkan berkas ke trash `STORAGE_ROOT/_hapus/<folder fisik>/...` agar dapat dipulihkan. */
@@ -74,6 +110,10 @@ class DriveController
         $folderTree = [];
         $can_write = false;
         $can_delete = false;
+        $is_bersama = false;
+        $can_share = false;
+        $share_restrictions = [];
+        $share_tim_users = [];
         $current_folder_id = $folderId > 0 ? (string)$folderId : '';
         $current_path = (string)($_GET['path'] ?? '');
         $recent_logs = [];
@@ -99,12 +139,72 @@ class DriveController
                 echo 'Forbidden';
                 return;
             }
-            $can_write = $this->folderModel->checkPermission($userId, 'mkdir', $folderId, $role);
-            $can_delete = $this->folderModel->checkPermission($userId, 'delete', $folderId, $role);
+            $folderWrite = $this->folderModel->checkPermission($userId, 'mkdir', $folderId, $role);
+            $folderDelete = $this->folderModel->checkPermission($userId, 'delete', $folderId, $role);
+            $can_write = $folderWrite;
+            $can_delete = $folderDelete;
             $base = jembar_resolve_folder_base((string)$currentFolder['physical_name']);
+            $is_bersama = $this->isBersamaFolder($currentFolder);
+            if ($is_bersama && $base !== null) {
+                // Kanonikkan huruf path lewat realpath agar cocok dengan path share tersimpan.
+                if ($current_path !== '') {
+                    $realCur = realpath($base . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, str_replace('\\', '/', $current_path)));
+                    if ($realCur !== false && !is_link($realCur)) {
+                        $normCur = str_replace('\\', '/', $realCur);
+                        $normBase = rtrim(str_replace('\\', '/', $base), '/');
+                        if (strcasecmp($normCur, $normBase) === 0 || stripos($normCur, $normBase . '/') === 0) {
+                            $current_path = FolderModel::relativePath($base, $realCur);
+                        }
+                    }
+                }
+                $restrictions = $this->shareRestrictions($folderId);
+                if (!$this->folderModel->canAccessSharedPath($restrictions, $userId, $role, 'read', $current_path)) {
+                    jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $current_path, 'Akses folder Bersama terbatas (share) ditolak');
+                    http_response_code(403);
+                    echo 'Forbidden';
+                    return;
+                }
+                $can_write = $folderWrite && $this->folderModel->canAccessSharedPath($restrictions, $userId, $role, 'write', $current_path);
+                $can_delete = $folderDelete && $this->folderModel->canAccessSharedPath($restrictions, $userId, $role, 'delete', $current_path);
+                $can_share = in_array($role, ['superadmin', 'admin'], true);
+                if ($can_share) {
+                    $share_restrictions = $restrictions;
+                    $stmtTim = $this->pdo->query("SELECT id, username, full_name FROM users WHERE role = 'tim' AND is_active = 1 ORDER BY username");
+                    $share_tim_users = $stmtTim->fetchAll(PDO::FETCH_ASSOC);
+                }
+            }
             if ($base !== null) {
                 $files = $this->fileModel->listDirectory($base, $current_path);
                 $folderTree = $this->fileModel->getFolderTree($base, 3);
+                if ($is_bersama) {
+                    $filtered = [];
+                    foreach ($files as $item) {
+                        $fullPath = $current_path !== '' ? $current_path . '/' . (string)$item['name'] : (string)$item['name'];
+                        if ($role === 'tim' && !$this->folderModel->canAccessSharedPath($restrictions, $userId, $role, 'read', $fullPath)) {
+                            continue;
+                        }
+                        $item['eff_write'] = $folderWrite && $this->folderModel->canAccessSharedPath($restrictions, $userId, $role, 'write', $fullPath);
+                        $item['eff_delete'] = $folderDelete && $this->folderModel->canAccessSharedPath($restrictions, $userId, $role, 'delete', $fullPath);
+                        $filtered[] = $item;
+                    }
+                    $files = $filtered;
+                    if ($role === 'tim') {
+                        $pruneTree = function (array $nodes) use (&$pruneTree, $restrictions, $userId, $role): array {
+                            $out = [];
+                            foreach ($nodes as $node) {
+                                if (!$this->folderModel->canAccessSharedPath($restrictions, $userId, $role, 'read', (string)($node['path'] ?? ''))) {
+                                    continue;
+                                }
+                                if (!empty($node['children']) && is_array($node['children'])) {
+                                    $node['children'] = $pruneTree($node['children']);
+                                }
+                                $out[] = $node;
+                            }
+                            return $out;
+                        };
+                        $folderTree = $pruneTree($folderTree);
+                    }
+                }
             }
             jembar_audit_log($this->pdo, $userId, $folderId, 'list', $current_path, 'List direktori');
         }
@@ -136,6 +236,7 @@ class DriveController
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $r) {
             $fid = (int)$r['folder_id'];
             if (!isset($byId[$fid])) { continue; }
+            if (!$this->shareAllows($byId[$fid], $userId, (string)($_SESSION['role'] ?? ''), 'read', (string)$r['target_path'])) { continue; }
             $base = jembar_resolve_folder_base((string)$byId[$fid]['physical_name']);
             if ($base === null || $this->fileModel->resolveExistingFile($base, (string)$r['target_path']) === null) { continue; }
             $p = str_replace('\\', '/', (string)$r['target_path']);
@@ -184,6 +285,7 @@ class DriveController
             }
             $type = preg_replace('/[^a-z]/', '', strtolower((string)($_GET['type'] ?? '')));
             foreach ($this->fileModel->search($base, $q, 20, 20000, 10, $type) as $item) {
+                if (!$this->shareAllows($folder, $userId, $role, 'read', (string)($item['path'] ?? ''))) { continue; }
                 $item['folder_id'] = $fid;
                 $item['folder_name'] = (string)($folder['display_name'] ?? $folder['physical_name'] ?? '');
                 $out[] = $item;
@@ -206,6 +308,7 @@ class DriveController
                     continue;
                 }
                 foreach ($this->fileModel->searchContent($base, $q, 6) as $item) {
+                    if (!$this->shareAllows($folder, $userId, $role, 'read', (string)($item['path'] ?? ''))) { continue; }
                     $k = $fid . ':' . $item['path'];
                     if (isset($seen[$k])) {
                         continue;
@@ -262,6 +365,13 @@ class DriveController
         if ($target === null) {
             jembar_audit_log($this->pdo, $userId, $folderId, 'denied', null, 'Path tidak valid');
             if ($isAjax) { http_response_code(403); echo json_encode(['ok' => false, 'error' => 'Path tidak valid']); return; }
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
+        if (!$this->shareAllows($folder, $userId, $role, 'write', $this->canonicalRel($base, $target))) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Upload ke folder Bersama terbatas (share) ditolak');
+            if ($isAjax) { http_response_code(403); echo json_encode(['ok' => false, 'error' => 'Forbidden']); return; }
             http_response_code(403);
             echo 'Forbidden';
             return;
@@ -405,6 +515,12 @@ class DriveController
             echo json_encode(['ok' => false, 'error' => 'Path tidak valid']);
             return;
         }
+        if (!$this->shareAllows($folder, $userId, $role, 'write', $this->canonicalRel($base, $target))) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Upload folder ke folder Bersama terbatas (share) ditolak');
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Forbidden']);
+            return;
+        }
 
         $rawFiles = $_FILES['file'] ?? null;
         if ($rawFiles === null || !is_array($rawFiles['name']) || count($rawFiles['name']) === 0) {
@@ -473,6 +589,13 @@ class DriveController
                     $errors[] = $fileName . ': path tidak valid';
                     continue;
                 }
+            }
+
+            $effDirRel = trim(str_replace('\\', '/', $relative) . ($dirPortion !== '' ? '/' . $dirPortion : ''), '/');
+            if (!$this->shareAllows($folder, $userId, $role, 'write', $effDirRel)) {
+                jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $effDirRel, 'Upload folder ke subfolder Bersama terbatas (share) ditolak');
+                $errors[] = $fileName . ': akses share ditolak';
+                continue;
             }
 
             $targetBase = rtrim($target, DIRECTORY_SEPARATOR);
@@ -555,6 +678,12 @@ class DriveController
             echo 'Forbidden';
             return;
         }
+        if (!$this->shareAllows($folder, $userId, $role, 'read', $this->canonicalRel($base, $target))) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Download dibatasi share Folder Bersama');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
         $name = basename($target);
         $asciiName = str_replace(['"', "\\", "\r", "\n"], '', $name);
         header('Content-Type: application/octet-stream');
@@ -608,11 +737,21 @@ class DriveController
             echo 'Forbidden';
             return;
         }
+        $canonRel = $this->canonicalRel($base, $target);
+        if (!$this->shareAllows($folder, $userId, $role, 'delete', $canonRel)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Hapus dibatasi share Folder Bersama');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
         if (!$this->moveFileToTrash((string)$folder['physical_name'], $target, $relative)) {
             jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Gagal memindahkan berkas ke folder hapus');
             http_response_code(500);
             echo 'Gagal menghapus berkas';
             return;
+        }
+        if ($this->isBersamaFolder($folder)) {
+            $this->folderModel->deleteShareSubtree($folderId, $canonRel);
         }
         jembar_audit_log($this->pdo, $userId, $folderId, 'delete', $relative, 'Hapus file ke _hapus');
         $back = $relative;
@@ -673,6 +812,12 @@ class DriveController
             echo 'Forbidden';
             return;
         }
+        if (!$this->shareAllows($folder, $userId, $role, 'write', $this->canonicalRel($base, $target))) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $name, 'Buat folder di folder Bersama terbatas (share) ditolak');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
         $newPath = rtrim($target, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $safe;
         if (!is_dir($newPath) && !@mkdir($newPath, 0775, true)) {
             jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $safe, 'Gagal membuat sub-folder');
@@ -725,6 +870,7 @@ class DriveController
                     $full = $file->getPathname();
                     $rel = ltrim(str_replace('\\', '/', substr($full, strlen($folderTrash))), '/');
                     $parent = dirname($rel); if ($parent === '.') { $parent = ''; }
+                    if (!$this->shareAllows($folder, $userId, $role, 'read', $rel)) { continue; }
                     $trashed[] = [
                         'name' => basename($rel),
                         'path' => $rel,
@@ -763,6 +909,8 @@ class DriveController
             echo 'Forbidden';
             return;
         }
+        $destRel = trim(str_replace('\\', '/', ($relPath === '.' ? '' : $relPath . '/') . $fileName), '/');
+        // Cek share dilakukan setelah folder dimuat di bawah (butuh slug folder).
         $folder = $this->folderModel->findAccessibleFolderById($folderId, $userId, $role);
         if ($folder === null) {
             http_response_code(403);
@@ -773,6 +921,12 @@ class DriveController
         if ($base === null) {
             http_response_code(404);
             echo 'Folder not found';
+            return;
+        }
+        if (!$this->shareAllows($folder, $userId, $role, 'write', $destRel)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $destRel, 'Restore ke folder Bersama terbatas (share) ditolak');
+            http_response_code(403);
+            echo 'Forbidden';
             return;
         }
         $trashRoot = rtrim(STORAGE_ROOT, '/\\') . DIRECTORY_SEPARATOR . '_hapus';
@@ -891,6 +1045,13 @@ class DriveController
             echo 'Forbidden';
             return;
         }
+        $canonSrc = $this->canonicalRel($base, $src);
+        if (!$this->shareAllows($folder, $userId, $role, 'write', $canonSrc)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $canonSrc, 'Rename dibatasi share Folder Bersama');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
         $dest = rtrim($target, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR . $safeNew;
         if ($src === $dest) {
             http_response_code(304);
@@ -907,6 +1068,11 @@ class DriveController
             http_response_code(500);
             echo 'Gagal mengganti nama';
             return;
+        }
+        if ($this->isBersamaFolder($folder)) {
+            $parentRel = dirname($canonSrc);
+            $canonDest = ($parentRel === '.' || $parentRel === '') ? $safeNew : str_replace('\\', '/', $parentRel) . '/' . $safeNew;
+            $this->folderModel->moveSharePath($folderId, $canonSrc, $canonDest);
         }
         jembar_audit_log($this->pdo, $userId, $folderId, 'rename', ($relative !== '' ? $relative . '/' : '') . $oldName . ' -> ' . $safeNew, 'Rename ' . ($isDir ? 'folder' : 'berkas'));
         $_SESSION['flash'] = ['type' => 'success', 'msg' => 'Nama berhasil diubah menjadi "' . e($safeNew) . '".'];
@@ -958,6 +1124,13 @@ class DriveController
             echo json_encode(['ok' => false, 'error' => 'Berkas CSV tidak ditemukan']);
             return;
         }
+        $canonRel = $this->canonicalRel($base, $target);
+        if (!$this->shareAllows($folder, $userId, $role, 'read', $canonRel)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Baca CSV dibatasi share Folder Bersama');
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Akses ditolak']);
+            return;
+        }
         if ((int)filesize($target) > 5242880) {
             http_response_code(413);
             echo json_encode(['ok' => false, 'error' => 'Ukuran CSV melebihi batas 5 MB untuk editor browser']);
@@ -996,7 +1169,7 @@ class DriveController
             'ok' => true,
             'name' => basename($target),
             'delimiter' => $delimiter,
-            'can_write' => $this->folderModel->checkPermission($userId, 'upload', $folderId, $role),
+            'can_write' => $this->folderModel->checkPermission($userId, 'upload', $folderId, $role) && $this->shareAllows($folder, $userId, $role, 'write', $canonRel),
             'rows' => $rows,
         ]);
     }
@@ -1045,6 +1218,12 @@ class DriveController
             jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Simpan CSV target tidak aman');
             http_response_code(403);
             echo json_encode(['ok' => false, 'error' => 'Target CSV tidak valid']);
+            return;
+        }
+        if (!$this->shareAllows($folder, $userId, $role, 'write', $this->canonicalRel($base, $target))) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Simpan CSV dibatasi share Folder Bersama');
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Akses ditolak']);
             return;
         }
 
@@ -1114,6 +1293,12 @@ class DriveController
             echo 'Forbidden';
             return;
         }
+        if (!$this->shareAllows($folder, $userId, $role, 'read', $this->canonicalRel($base, $target))) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Preview dibatasi share Folder Bersama');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
         $ext = strtolower(pathinfo($target, PATHINFO_EXTENSION));
         $svc = new DocumentPreviewService();
         if (!$svc->streamInline($target, $ext)) {
@@ -1163,11 +1348,142 @@ class DriveController
             echo json_encode(['ok' => false, 'error' => 'Berkas tidak ditemukan']);
             return;
         }
+        if (!$this->shareAllows($folder, $userId, $role, 'read', $this->canonicalRel($base, $target))) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Preview data dibatasi share Folder Bersama');
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Akses ditolak']);
+            return;
+        }
         $svc = new DocumentPreviewService();
         $data = $svc->extractPreviewData($target);
         if (($data['ok'] ?? false) === true) {
             jembar_audit_log($this->pdo, $userId, $folderId, 'download', $relative, 'Preview dokumen');
         }
         echo json_encode($data, JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * POST /share — tetapkan/hapus pembatasan share per item di Folder Bersama.
+     * Hanya superadmin/admin. shares[uid][can_read|can_write|can_delete]=1;
+     * tim yang tidak dicentang kehilangan akses ke item (dan isinya bila folder).
+     * Submit tanpa tim terpilih menghapus pembatasan (kembali ke izin folder).
+     */
+    public function share(): void
+    {
+        $this->requireLogin();
+        if (!verify_csrf()) {
+            http_response_code(419);
+            echo 'CSRF invalid';
+            return;
+        }
+        $userId = (int)$_SESSION['user_id'];
+        $role = (string)$_SESSION['role'];
+        $folderId = (int)($_POST['folder_id'] ?? 0);
+
+        if (!in_array($role, ['superadmin', 'admin'], true)) {
+            jembar_audit_log($this->pdo, $userId, $folderId > 0 ? $folderId : null, 'denied', null, 'Pengaturan share ditolak (bukan manager)');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
+        $folder = $this->folderModel->findAccessibleFolderById($folderId, $userId, $role);
+        if ($folder === null) {
+            http_response_code(404);
+            echo 'Folder tidak ditemukan';
+            return;
+        }
+        if (!$this->isBersamaFolder($folder)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', null, 'Share hanya berlaku untuk Folder Bersama');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
+        $rawPath = trim(str_replace('\\', '/', (string)($_POST['path'] ?? '')), '/');
+        if ($rawPath === '' || strpos($rawPath, "\0") !== false) {
+            http_response_code(400);
+            echo 'Pilih berkas/folder terlebih dahulu';
+            return;
+        }
+        foreach (preg_split('#/#', $rawPath) ?: [] as $seg) {
+            if ($seg === '..' || $seg === '.') {
+                jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $rawPath, 'Share path tidak valid');
+                http_response_code(400);
+                echo 'Path tidak valid';
+                return;
+            }
+        }
+        $base = jembar_resolve_folder_base((string)$folder['physical_name']);
+        if ($base === null) {
+            http_response_code(404);
+            echo 'Folder not found';
+            return;
+        }
+        $real = realpath($base . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $rawPath));
+        if ($real === false || is_link($real)) {
+            http_response_code(404);
+            echo 'Item tidak ditemukan';
+            return;
+        }
+        $normBase = rtrim(str_replace('\\', '/', $base), '/');
+        $normReal = str_replace('\\', '/', $real);
+        if (strcasecmp($normReal, $normBase) === 0) {
+            http_response_code(400);
+            echo 'Root folder tidak dapat dibatasi';
+            return;
+        }
+        if (stripos($normReal, $normBase . '/') !== 0) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $rawPath, 'Share path di luar folder');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
+        $canon = FolderModel::relativePath($base, $real);
+
+        $sharesPost = $_POST['shares'] ?? [];
+        if (!is_array($sharesPost)) {
+            $sharesPost = [];
+        }
+        $stmtUser = $this->pdo->prepare("SELECT username, full_name, role, is_active FROM users WHERE id = :id LIMIT 1");
+        $byUser = [];
+        $detailParts = [];
+        foreach ($sharesPost as $uidKey => $flags) {
+            $uid = (int)$uidKey;
+            if ($uid <= 0 || !is_array($flags)) {
+                continue;
+            }
+            $stmtUser->execute([':id' => $uid]);
+            $uRow = $stmtUser->fetch(PDO::FETCH_ASSOC);
+            if ($uRow === false || (string)$uRow['role'] !== 'tim' || (int)$uRow['is_active'] !== 1) {
+                continue;
+            }
+            $w = !empty($flags['can_write']);
+            $d = !empty($flags['can_delete']);
+            $r = !empty($flags['can_read']) || $w || $d;
+            if (!$r && !$w && !$d) {
+                continue;
+            }
+            $byUser[$uid] = ['can_read' => $r ? 1 : 0, 'can_write' => $w ? 1 : 0, 'can_delete' => $d ? 1 : 0];
+            $detailParts[] = (string)$uRow['username'] . '(' . ($r ? 'B' : '') . ($w ? 'T' : '') . ($d ? 'H' : '') . ')';
+        }
+
+        try {
+            $this->folderModel->replaceShares($folderId, $canon, $byUser, $userId);
+        } catch (Throwable $e) {
+            error_log('[JEMBAR] share gagal disimpan: ' . $e->getMessage());
+            $_SESSION['flash'] = ['type' => 'error', 'msg' => 'Gagal menyimpan share. Pastikan migrasi folder_shares sudah dijalankan (database/migrate_share_bersama_2026-12-30.php).'];
+            $parent = dirname($canon);
+            header('Location: /folder/' . $folderId . (($parent !== '.' && $parent !== '') ? '?path=' . rawurlencode(str_replace('\\', '/', $parent)) : ''));
+            exit;
+        }
+
+        $detail = $byUser !== []
+            ? 'Share Folder Bersama dibatasi untuk: ' . implode(', ', $detailParts)
+            : 'Pembatasan share dihapus (kembali ke izin folder)';
+        jembar_audit_log($this->pdo, $userId, $folderId, 'permission_update', $canon, $detail);
+
+        $_SESSION['flash'] = ['type' => 'success', 'msg' => $byUser !== [] ? 'Share disimpan. Item hanya dapat diakses tim terpilih.' : 'Pembatasan share dihapus. Item mengikuti izin folder lagi.'];
+        $parent = dirname($canon);
+        header('Location: /folder/' . $folderId . (($parent !== '.' && $parent !== '') ? '?path=' . rawurlencode(str_replace('\\', '/', $parent)) : ''));
+        exit;
     }
 }

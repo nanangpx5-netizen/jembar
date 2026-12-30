@@ -20,12 +20,27 @@ class WebDavController
         'odp'  => 'ms-powerpoint:ofe|u|',
     ];
 
+    /** @var array<int,array> Cache pembatasan share per folder_id dalam satu request. */
+    private array $shareCache = [];
+
     public function __construct(
         private PDO $pdo,
         private UserModel $userModel,
         private FolderModel $folderModel,
         private FileModel $fileModel
     ) {}
+
+    private function shareAllows(array $folder, int $userId, string $role, string $action, string $path): bool
+    {
+        if ((string)($folder['slug'] ?? '') !== 'bersama') {
+            return true;
+        }
+        $fid = (int)$folder['id'];
+        if (!isset($this->shareCache[$fid])) {
+            $this->shareCache[$fid] = $this->folderModel->getShareRestrictions($fid);
+        }
+        return $this->folderModel->canAccessSharedPath($this->shareCache[$fid], $userId, $role, $action, $path);
+    }
 
     public static function isOfficeEditable(string $filename): bool
     {
@@ -171,6 +186,14 @@ class WebDavController
             echo json_encode(['ok' => false, 'error' => 'Berkas tidak ditemukan']);
             return;
         }
+        $realBase = realpath($base);
+        $canonRel = ($realBase !== false) ? FolderModel::relativePath($realBase, $target) : $relative;
+        if (!$this->shareAllows($folder, $userId, $role, 'write', $canonRel)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $relative, 'Edit WebDAV dibatasi share Folder Bersama');
+            http_response_code(403);
+            echo json_encode(['ok' => false, 'error' => 'Akses share ditolak']);
+            return;
+        }
 
         $schemePrefix = self::getOfficeScheme($target);
         if ($schemePrefix === null || !$this->fileModel->isAllowedExtension(basename($target))) {
@@ -252,6 +275,14 @@ class WebDavController
         $folder = $this->folderModel->findAccessibleFolderById($folderId, $userId, $role);
         if ($folder === null) {
             jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $reqPath, 'WebDAV folder tidak ditemukan');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
+        $shareAction = $permAction === 'upload' ? 'write' : 'read';
+        $sharePath = $isExactFile ? $tokenPath : $reqPath;
+        if (!$this->shareAllows($folder, $userId, $role, $shareAction, $sharePath)) {
+            jembar_audit_log($this->pdo, $userId, $folderId, 'denied', $reqPath, 'WebDAV ' . $method . ' dibatasi share Folder Bersama');
             http_response_code(403);
             echo 'Forbidden';
             return;
