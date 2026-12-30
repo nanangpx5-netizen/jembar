@@ -57,9 +57,9 @@ Agar perangkat lain di Wi-Fi LAN bisa membuka `http://jembar.test`:
 1. Buka folder tujuan yang memiliki izin tulis.
 2. **Buat Sub-folder**: isi nama sub-folder pada form **Buat Sub-folder**, lalu klik **Buat**.
 3. **Upload Berkas**: pilih berkas dari komputer/HP pada form **Upload Berkas**, lalu klik **Upload**.
-   - **Format yang diizinkan**: `pdf`, `doc`, `docx`, `xls`, `xlsx`, `ppt`, `pptx`, `csv`, `txt`, `rtf`, `odt`, `ods`, `odp`, `zip`, `jpg`, `jpeg`, `png`.
-   - **Batas ukuran**: maksimal **25 MB** per berkas.
-   - **Ditolak otomatis**: file skrip/eksekusi (`.php`, `.exe`, `.bat`, `.ps1`, `.html`, `.js`, `.svg`, serta ekstensi ganda seperti `.php.jpg`) akan ditolak dan dicatat sebagai `denied`.
+   - **Format yang diizinkan**: semua jenis file (dokumen, gambar, arsip `.zip/.rar`, audio/video, installer, dll.).
+   - **Batas ukuran**: tidak ada batas ukuran dari aplikasi (mengikuti konfigurasi server; saat ini maks. 128 GB per berkas).
+   - **Ditolak otomatis**: kode server/skrip aktif (`.php`, `.bat`, `.ps1`, `.html`, `.js`, `.svg`, `.sh`, serta ekstensi ganda seperti `.php.jpg`) akan ditolak dan dicatat sebagai `denied`. Installer `.msi`/`.exe` hanya dapat diunggah oleh akun `admin`/`superadmin`.
 
 ### C. Menghapus Berkas (`can_delete = 1`)
 - Pada folder di mana Anda memiliki izin hapus, tombol **Hapus** muncul di kolom Aksi. Klik **Hapus** untuk memindahkan berkas ke folder hapus (`D:\Drive BPS Jember\_hapus`); administrator/superadmin dapat memulihkannya bila terjadi kesalahan. Mengunggah berkas yang namanya sudah ada akan menyimpannya dengan nama bersufiks `(1)`, `(2)`, dan seterusnya tanpa menimpa berkas lama.

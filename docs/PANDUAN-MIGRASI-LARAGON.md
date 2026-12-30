@@ -12,7 +12,7 @@ Dokumen ini mencatat spesifikasi lingkungan **Laragon** aktual yang digunakan un
 | **Database** | MySQL `8.0.30` (Win64) | `C:\laragon\bin\mysql\mysql-8.0.30-winx64\bin\mysql.exe` (`utf8mb4_0900_ai_ci`) |
 | **PHP** | PHP `8.3.36` / `8.5.1` (Win64) | `C:\laragon\bin\php\...\php.exe` |
 | **Ekstensi PHP Wajib** | `pdo_mysql`, `fileinfo`, `mbstring`, `openssl` | `fileinfo` wajib untuk validasi MIME upload (`finfo_open`) |
-| **Batas Upload PHP** | `upload_max_filesize` ≥ `32M`, `post_max_size` ≥ `32M` | Di PC asal diset `2G` (`max_execution_time=0`), batas aplikasi 25 MB/file |
+| **Batas Upload PHP** | `upload_max_filesize=128G`, `post_max_size=0`, `max_input_time=-1` | Upload tanpa batas ukuran aplikasi (`max_execution_time=36000`); `upload_tmp_dir` diarahkan ke drive storage (mis. `D:/Temp/jembar-upload`, buat foldernya dulu) lalu restart Apache |
 
 > **Catatan versi MySQL**: Skema `database/schema.sql` menggunakan kolasi `utf8mb4_0900_ai_ci` yang membutuhkan **MySQL 8.0+**. Jangan memakai MySQL 5.7 atau MariaDB lama tanpa menyesuaikan kolasi.
 

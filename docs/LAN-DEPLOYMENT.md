@@ -35,15 +35,19 @@ Get-NetFirewallRule -DisplayName "JEMBAR*"
 Edit `php.ini` (Laragon):
 
 ```ini
-upload_max_filesize = 50M
-post_max_size = 55M
-max_execution_time = 120
+upload_max_filesize = 128G
+post_max_size = 0
+max_input_time = -1
+upload_tmp_dir = "D:/Temp/jembar-upload"
+max_execution_time = 36000
 session.cookie_httponly = 1
 session.cookie_secure = 0        # Set 1 jika pakai HTTPS (reverse proxy)
 session.use_only_cookies = 1
 session.cookie_samesite = "Lax"
 expose_php = Off
 ```
+
+> Upload tanpa batas ukuran aplikasi mengandalkan konfigurasi server di atas: buat folder `upload_tmp_dir` pada drive yang sama dengan storage (mis. `D:\Temp\jembar-upload`) agar berkas puluhan GB tidak terkendala ruang temp di drive sistem, lalu **restart Apache** agar `php.ini` baru terbaca (mod_php). Verifikasi dengan `php -r "echo ini_get('upload_max_filesize');"` (CLI) dan halaman uji melalui web (SAPI `apache2handler`).
 
 Edit `httpd-vhosts.conf` / `.htaccess`:
 
