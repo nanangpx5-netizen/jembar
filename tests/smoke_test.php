@@ -74,6 +74,21 @@ check('tim_zi_sakip hanya ZI-SAKIP & Bersama', count($ziSakipFolders)===2 && in_
 $fZiSakip = (int)$pdo->query("SELECT id FROM folders WHERE physical_name='ZI-SAKIP'")->fetchColumn();
 check('tim_zi_sakip write folder sendiri', $fm->checkPermission($ziSakipId,'write',$fZiSakip,'tim') === true);
 
+// Role viewer (read-only seluruh folder aktif kecuali hapus, dikelola superadmin & admin)
+check('superadmin->viewer', $um->canManageRole('superadmin','viewer') === true);
+check('admin->viewer', $um->canManageRole('admin','viewer') === true);
+check('viewer->tim ditolak', $um->canManageRole('viewer','tim') === false);
+check('admin reset password viewer', $um->canResetPassword(2,'admin',99,'viewer') === true);
+check('viewer tidak reset password viewer lain', $um->canResetPassword(99,'viewer',100,'viewer') === false);
+$viewerFolders = $fm->getAccessibleFolders(99,'viewer');
+$viewerSlugs = array_column($viewerFolders,'slug');
+check('viewer akses semua folder aktif kecuali hapus', count($viewerFolders)===9 && !in_array('hapus',$viewerSlugs,true) && in_array('bersama',$viewerSlugs,true));
+check('viewer read Statistik-Produksi', $fm->checkPermission(99,'read',$fProd,'viewer') === true);
+check('viewer no write Statistik-Produksi', $fm->checkPermission(99,'write',$fProd,'viewer') === false);
+check('viewer no delete Statistik-Produksi', $fm->checkPermission(99,'delete',$fProd,'viewer') === false);
+check('share viewer baca subtree', $fm->canAccessSharedPath($shareRes,99,'viewer','read','FolderRahasia/berkas.txt') === true);
+check('share viewer ditolak tulis subtree', $fm->canAccessSharedPath($shareRes,99,'viewer','write','FolderRahasia/berkas.txt') === false);
+
 // d) PathGuard
 $baseDir = jembar_resolve_folder_base('Umum');
 check('jembar_resolve_folder_base Umum', $baseDir !== null);

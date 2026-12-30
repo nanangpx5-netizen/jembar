@@ -266,7 +266,7 @@ class UserController
         $targetRole = (string)$target['role'];
 
         if ($actorRole === 'admin') {
-            if ($targetRole !== 'tim' || $newRole !== 'tim') {
+            if (!$this->userModel->canManageRole('admin', $targetRole) || !$this->userModel->canManageRole('admin', $newRole)) {
                 jembar_audit_log($this->pdo, $actorId, null, 'denied', 'user:' . $target['username'], 'Admin tidak diizinkan mengedit role ' . $targetRole);
                 http_response_code(403);
                 echo 'Forbidden';

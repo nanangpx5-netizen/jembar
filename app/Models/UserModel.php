@@ -53,10 +53,10 @@ class UserModel
     public function canManageRole(string $actorRole, string $targetRole): bool
     {
         if ($actorRole === 'superadmin') {
-            return in_array($targetRole, ['admin', 'tim'], true);
+            return in_array($targetRole, ['admin', 'tim', 'viewer'], true);
         }
         if ($actorRole === 'admin') {
-            return $targetRole === 'tim';
+            return in_array($targetRole, ['tim', 'viewer'], true);
         }
         return false;
     }
@@ -73,11 +73,10 @@ class UserModel
 
     /**
      * Reset password akun lain oleh manager (POST /users/password):
-     * - superadmin: boleh untuk admin/tim dan dirinya sendiri, TIDAK untuk superadmin lain.
-     * - admin: hanya untuk akun 'tim' (Ketua Tim).
-     * - tim (Ketua Tim): tidak pernah — Ketua Tim hanya bisa mengganti
-     *   passwordnya sendiri via canChangeOwnPassword(), tidak bisa mereset
-     *   password Ketua Tim lain.
+     * - superadmin: boleh untuk admin/tim/viewer dan dirinya sendiri, TIDAK untuk superadmin lain.
+     * - admin: hanya untuk akun 'tim' dan 'viewer'.
+     * - tim / viewer: tidak pernah — hanya bisa mengganti passwordnya sendiri
+     *   via canChangeOwnPassword().
      */
     public function canResetPassword(int $actorId, string $actorRole, int $targetId, string $targetRole): bool
     {
@@ -88,14 +87,14 @@ class UserModel
             return !($targetRole === 'superadmin' && $targetId !== $actorId);
         }
         if ($actorRole === 'admin') {
-            return $targetRole === 'tim';
+            return in_array($targetRole, ['tim', 'viewer'], true);
         }
         return false;
     }
 
     public function createUser(string $username, string $fullName, string $passwordPlain, string $role = 'tim'): int
     {
-        if (!in_array($role, ['superadmin', 'admin', 'tim'], true)) {
+        if (!in_array($role, ['superadmin', 'admin', 'tim', 'viewer'], true)) {
             throw new InvalidArgumentException('Role tidak valid');
         }
         $hash = password_hash($passwordPlain, PASSWORD_BCRYPT);
@@ -127,7 +126,7 @@ class UserModel
 
     public function updateUser(int $id, string $fullName, string $role, int $isActive): bool
     {
-        if (!in_array($role, ['superadmin', 'admin', 'tim'], true)) {
+        if (!in_array($role, ['superadmin', 'admin', 'tim', 'viewer'], true)) {
             throw new InvalidArgumentException('Role tidak valid');
         }
         $stmt = $this->pdo->prepare(

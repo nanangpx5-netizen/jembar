@@ -65,6 +65,7 @@ ob_start();
       <option value="superadmin">superadmin</option>
       <option value="admin">admin</option>
       <option value="tim">tim</option>
+      <option value="viewer">viewer</option>
     </select>
     <select id="statusFilter" onchange="filterUsersTable()" aria-label="Filter status">
       <option value="">Semua Status</option>
@@ -92,7 +93,7 @@ ob_start();
           <?php
             $uRole = (string)($u['role'] ?? 'tim');
             $uActive = (int)($u['is_active'] ?? 0);
-            $canManage = $is_superadmin ? in_array($uRole, ['admin', 'tim'], true) : ($uRole === 'tim');
+            $canManage = $is_superadmin ? in_array($uRole, ['admin', 'tim', 'viewer'], true) : in_array($uRole, ['tim', 'viewer'], true);
             $fullName = trim((string)($u['full_name'] ?? ''));
             if ($fullName === '') { $fullName = trim((string)($u['username'] ?? '')); }
             $initials = '';
@@ -197,14 +198,15 @@ ob_start();
       </div>
       <div class="form-group">
         <label for="role">Role</label>
-        <select id="role" name="role">
+        <select id="role" name="role" onchange="toggleCreateFolderPerms()">
           <option value="tim">tim</option>
+          <option value="viewer">viewer</option>
           <?php if ($is_superadmin): ?>
             <option value="admin">admin</option>
           <?php endif; ?>
         </select>
       </div>
-      <fieldset style="border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:14px;">
+      <fieldset id="createFolderPermsFieldset" style="border:1px solid var(--border);border-radius:var(--radius);padding:12px;margin-bottom:14px;">
         <legend style="font-size:.85rem;font-weight:600;padding:0 6px;">Hak Akses Folder Awal (khusus role tim)</legend>
         <?php foreach ($folders as $f): ?>
           <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);gap:10px;flex-wrap:wrap;">
@@ -275,6 +277,7 @@ ob_start();
         <label for="editRole">Role</label>
         <select id="editRole" name="role">
           <option value="tim">tim</option>
+          <option value="viewer">viewer</option>
           <?php if ($is_superadmin): ?>
             <option value="admin">admin</option>
           <?php endif; ?>
@@ -343,6 +346,14 @@ if (editModalEl) {
     if (e.target === editModalEl) closeEditModal();
   });
 }
+function toggleCreateFolderPerms() {
+  var roleSel = document.getElementById('role');
+  var fs = document.getElementById('createFolderPermsFieldset');
+  if (roleSel && fs) {
+    fs.style.display = roleSel.value === 'tim' ? '' : 'none';
+  }
+}
+toggleCreateFolderPerms();
 </script>
 <?php
 $content = ob_get_clean();

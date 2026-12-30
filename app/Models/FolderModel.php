@@ -11,6 +11,10 @@ class FolderModel
             $stmt = $this->pdo->query('SELECT * FROM folders WHERE is_active = 1 ORDER BY id');
             return $stmt->fetchAll(PDO::FETCH_ASSOC);
         }
+        if ($role === 'viewer') {
+            $stmt = $this->pdo->query("SELECT * FROM folders WHERE is_active = 1 AND slug <> 'hapus' ORDER BY id");
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
         $stmt = $this->pdo->prepare(
             'SELECT f.* FROM folders f JOIN folder_permissions fp ON fp.folder_id = f.id
              WHERE fp.user_id = :uid AND fp.can_read = 1 AND f.is_active = 1 ORDER BY f.id'
@@ -23,6 +27,12 @@ class FolderModel
     {
         if (in_array($role, ['superadmin', 'admin'], true)) {
             $stmt = $this->pdo->prepare('SELECT * FROM folders WHERE id = :id AND is_active = 1 LIMIT 1');
+            $stmt->execute([':id' => $folderId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            return $row === false ? null : $row;
+        }
+        if ($role === 'viewer') {
+            $stmt = $this->pdo->prepare("SELECT * FROM folders WHERE id = :id AND is_active = 1 AND slug <> 'hapus' LIMIT 1");
             $stmt->execute([':id' => $folderId]);
             $row = $stmt->fetch(PDO::FETCH_ASSOC);
             return $row === false ? null : $row;
@@ -40,6 +50,9 @@ class FolderModel
     {
         if (in_array($role, ['superadmin', 'admin'], true)) {
             return true;
+        }
+        if ($role === 'viewer') {
+            return in_array($action, ['read', 'list', 'download'], true);
         }
         $col = match ($action) {
             'read', 'list', 'download' => 'can_read',
@@ -110,6 +123,9 @@ class FolderModel
     {
         if (in_array($role, ['superadmin', 'admin'], true)) {
             return true;
+        }
+        if ($role === 'viewer') {
+            return in_array($action, ['read', 'list', 'download'], true);
         }
         $path = trim(str_replace('\\', '/', $path), '/');
         if ($path === '' || $restrictions === []) {

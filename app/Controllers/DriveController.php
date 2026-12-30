@@ -840,6 +840,12 @@ class DriveController
         $this->requireLogin();
         $userId = (int)$_SESSION['user_id'];
         $role = (string)$_SESSION['role'];
+        if ($role === 'viewer') {
+            jembar_audit_log($this->pdo, $userId, null, 'denied', null, 'Akses folder hapus ditolak untuk role viewer');
+            http_response_code(403);
+            echo 'Forbidden';
+            return;
+        }
         $csrf_token = csrf_token();
         $error = $_SESSION['flash_error'] ?? '';
         $success = '';

@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `username` VARCHAR(50) NOT NULL,
   `full_name` VARCHAR(100) NOT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
-  `role` ENUM('superadmin', 'admin', 'tim') NOT NULL DEFAULT 'tim',
+  `role` ENUM('superadmin', 'admin', 'tim', 'viewer') NOT NULL DEFAULT 'tim',
   `is_active` TINYINT(1) NOT NULL DEFAULT 1,
   `must_change_password` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '1 = wajib ganti password saat login pertama/ganti berikutnya',
   `last_login_at` DATETIME NULL DEFAULT NULL,
